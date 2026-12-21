@@ -6,6 +6,10 @@
 > iniş ve 3 kademe tarifleri v0.3'e aitti; geçerli olan orijinalin 3B toon görünümü, 7 kademeli halka ve üç iniş yanışıdır.
 > Hangar, rota (İstasyon/Ay/Mars), kargo, koloni ve yükseltme katmanı için `prototypes/clash-of-colony/README.md`.
 
+> **Güncelleme (21 Ara 2026, demo v0.5):** Eragon fikrin baştan analiz edilip kurulmasını istedi. Oyun artık tek kapalı
+> döngü: ikmal getir, koloniyi kur, maden sat, güçlen. Ay ya da Mars başta seçilir, iki tarafın uçuşu aynıdır; v0.4'ün
+> İstasyon/Ay/Mars hız eşikleri kalktı. Kurallar ve sayılar: `prototypes/clash-of-colony/README.md`.
+
 ## In your words
 "ikinci oyun fikrim ise sana en başından anlattığım oyun fikri. kolonileşme roket yükseltme vs. ilk iş olarak spave frontier gibi roketini en yükseğe yükselttip geri indirmek. roket güçlendirme levelleri olsun oyuncu roketi güçlendirebilsin. roketin amacı farklı gezegenlere insan ve malzeme taşımak. bunun kaliteli bir demosunu yaptır."
 

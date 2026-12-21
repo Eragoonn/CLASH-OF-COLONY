@@ -1,20 +1,46 @@
-# CLASH OF COLONY demo v0.4
+# CLASH OF COLONY demo v0.5
 
-Eragon'un **Kademe Kaptanı v3** demosunun (`prototypes/kademe-kaptani-v3/`) üzerine kuruldu. Orijinalin 3B görünümü,
-halkası, itici penceresi ve üç iniş yanışı aynen duruyor. Eklenenler:
+Eragon'un **Kademe Kaptanı v3** demosunun (`prototypes/kademe-kaptani-v3/`) üzerine kurulu, tek dosyalık oyun.
+`index.html` internetsiz açılır. v0.4 git geçmişinde duruyor.
 
-- **Hangar** (her seferden önce, 🚀 düğmesi): rota seçimi, kargo yükleme, yükseltmeler, FIRLAT.
-- **Rotalar:** Kervansaray İstasyonu (9 km/s), Ay · Lunait kolonisi (12 km/s), Mars · Marsiyum madeni (15 km/s).
-  Kalkış sonunda bu hıza ulaşılırsa kargo teslim edilir. Ay, ilk İstasyon teslimatıyla; Mars, ilk Ay teslimatıyla açılır.
-- **Kargo:** kolonist + malzeme. Her birim ödeme getirir, roketi biraz ağırlaştırır (itiş %2 azalır).
-  Roket patlar ya da hız yetmezse kargo kaybolur.
-- **Koloniler:** teslim edilen kolonistler koloniyi büyütür (Kamp, Köy, Kasaba, Şehir, Metropol); her seviye ödemeyi %10 artırır.
-- **Yükseltmeler** (5 seviye): Motor (+%8 itiş), Zamanlama bilgisayarı (+%12 yeşil/sarı dilim),
-  İtici yakıtı (+%15), Isı kalkanı (-%13 ısınma), Kargo bölmesi (+2 yer).
-- Sefer ücreti: 100 / 300 / 600 coin. Coin yetmezse İstasyon seferi ücretsiz.
+## Döngü
 
-Tüm ayar sayıları `index.html` içinde `const DEST`, `UPG`, `UCOST`, `MASS_K`, `COL_LV` satırlarında.
-Kayıt tarayıcıda `coc-kademe-v4` anahtarında tutulur.
+1. **Rota seç:** Ay (Lunait) ya da Mars (Marsiyum). Uçuş iki tarafta birebir aynıdır.
+2. **İkmal getir:** Liman'dan kolonist ve malzeme taşı.
+3. **Kur:** kubbe, maden kuyusu, depo, sera, kalkan (5'er seviye, 3B olarak büyür).
+4. **Maden sat:** koloniden Dünya'ya fırlat. 1 birim = 10 coin.
+5. **Güçlen:** 5 güçlendirme, 3 roket, 3 itici. Daha ağır yük taşı, başa dön.
 
-Tek dosya: three.js r128 (MIT) dosyanın içine gömülü, internetsiz de açılır.
-Ekran görüntüleri: `production/qa/evidence/clash-of-colony-v0.4-*.png`.
+Haftada bir isteğe bağlı yağma (Kervansaray) ve hikayeyi sırayla açan 9 görev var.
+
+## Kurallar
+
+- Varış için 8 km/s gerekir. **Zorluğu oyuncu yükle seçer:** ağır yük itişi düşürür (Rahat, Dengeli, Zorlu, Çılgın).
+- Roket patlar ya da hız yetmezse yük ve yakıt gider. Satın alınan roket patlarsa stoktan düşer.
+- İtici iki yönde de sağlam inmeli. Satın alınan itici 5 sefer dayanır, sonra yenilenir ya da satılır.
+- Serçe roket ve Temel itici kalıcıdır. Coin bitse de Serçe uçar, oyuncu tıkanmaz.
+
+## Derleme ve test
+
+```
+node build.mjs                 # src/ -> index.html
+node --test tests/*.test.js    # ekonomi ve uçuş testleri
+node tests/sim-balance.js      # denge gözlemi: varış oranları, ilerleme hızı
+```
+
+## Nerede ne var
+
+| Dosya | İçerik |
+|---|---|
+| `src/economy.js` | Fiyatlar, yük, bina, yağma, görev sayıları (denge ayarı burada) |
+| `src/logic.js` | Uçuş ve iniş fiziği (v3'ten) |
+| `src/scene.js`, `earth.js`, `space.js`, `models.js`, `colony.js` | 3B görünüm |
+| `src/flight.js`, `cine.js`, `ui.js`, `main.js`, `sound.js` | Uçuş ekranı, sahneler, menüler, döngü, ses |
+
+Kayıt tarayıcıda `coc-koloni-v5` anahtarındadır. three.js r128 (MIT), Russo One ve Baloo 2 (OFL) dosyaya gömülüdür.
+Ekran görüntüleri: `production/qa/evidence/clash-of-colony-v0.5-*.png`.
+
+## Onay bekleyen varsayımlar
+
+Bütün fiyatlar ve seviyeler, bina listesi, yağma kuralları ve konuşan karakterler önerimdir. Demoda rakip koloniyi yapay
+zeka yönetir; çok oyunculu yoktur.

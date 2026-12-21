@@ -1,0 +1,54 @@
+<div id="game">
+  <div id="load">Yükleniyor…</div>
+  <canvas id="gl"></canvas>
+
+  <div id="flightUI" hidden>
+    <div id="topc"><div id="score" class="num stroke">0</div><div id="best" class="num stroke">En iyi <b id="bs">0</b></div></div>
+    <div id="hud"></div>
+    <div id="pip" hidden><div class="cap" id="pcap">İtici</div><div class="tap" id="ptap">Dokun, geç</div></div>
+    <div id="arrow" hidden></div>
+    <div id="mid"><div id="tapS"></div></div>
+    <button id="bLook" class="btn" type="button" hidden>Piste bak</button>
+  </div>
+  <div id="ringW" hidden>
+    <div id="ringCap"></div>
+    <svg id="ring" viewBox="-60 -60 120 120" aria-hidden="true">
+      <g transform="rotate(-90)">
+        <circle class="rim" r="44"/><circle class="trk" r="44"/>
+        <circle class="zy" r="44"/><circle class="zg" r="44"/>
+        <circle class="fl" r="44"/>
+      </g>
+      <circle class="hd" r="5.5"/>
+    </svg>
+    <div id="grade"></div>
+    <div id="cpop"></div>
+    <div id="combo" hidden></div>
+  </div>
+
+  <div id="tags"></div>
+  <div id="hub" hidden>
+    <div id="badge"></div>
+    <div id="stock"></div>
+    <button id="goal" type="button"></button>
+    <div id="dock"></div>
+  </div>
+  <div id="raidUI" hidden><div id="loot"></div></div>
+  <div id="coins"><span class="coin"></span><span id="cn" class="num">0</span></div>
+  <div class="tl"><button id="snd" class="ib" type="button" aria-label="Sesi aç ya da kapat"></button><button id="help" class="ib" type="button" aria-label="Nasıl oynanır">?</button></div>
+  <div id="pops" aria-live="polite"></div>
+  <div id="route" hidden></div>
+  <div id="ov" class="ov" hidden><div class="sheet" id="sheet" role="dialog"></div></div>
+  <button id="talk" type="button" hidden></button>
+</div>
+<template id="helpT">
+  <h2>Nasıl oynanır</h2>
+  <ol>
+    <li><b>Döngü:</b> Liman'dan kolonist ve malzeme getir, malzemeyle bina kur, kuyunun çıkardığı madeni Dünya'ya sat, coinle roketini güçlendir.</li>
+    <li><b>Yük:</b> ne kadar çok yüklersen roket o kadar ağırlaşır. Kapasiteyi aşabilirsin ama varmak için daha iyi zamanlama gerekir.</li>
+    <li><b>Kalkış:</b> halka dolarken <span class="sw" style="background:#4ee07a"></span>yeşilde dokun: kusursuz. <span class="sw" style="background:#ffd23f"></span>Sarı iyi. Halka tamamen dolarsa roket patlar ve yük kaybolur.</li>
+    <li><b>İtici:</b> ilk kademe ayrılınca küçük pencerede düşer. Geri dönüş ve giriş yanışında yeşilde kes, iniş yanışında yeşilde ateşle.</li>
+    <li><b>Kayıplar:</b> Serçe ve Temel itici hep senindir. Satın aldığın roket patlarsa, itici kötü inerse stoktan düşer. Satın alınan itici 5 sefer dayanır.</li>
+    <li><b>Kervansaray:</b> haftada bir yağma hakkın var. Katılmak isteğe bağlı.</li>
+  </ol>
+  <p class="keys">Klavye: Boşluk dokunmanın yerine geçer, C pencereleri değiştirir.</p>
+</template>
