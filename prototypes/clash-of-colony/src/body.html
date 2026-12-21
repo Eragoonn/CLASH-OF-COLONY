@@ -30,10 +30,11 @@
     <div id="badge"></div>
     <div id="stock"></div>
     <button id="goal" type="button"></button>
+    <div id="chips"></div>
     <div id="dock"></div>
   </div>
   <div id="raidUI" hidden><div id="loot"></div></div>
-  <div id="coins"><span class="coin"></span><span id="cn" class="num">0</span></div>
+  <div id="coins"><button id="gems" type="button" aria-label="Elmas, mağazayı aç"><span class="gem"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 3h10l5 6.500L12 22 2 9.500z"/></svg></span><span id="gn" class="num">0</span><i>+</i></button><span class="cw"><span class="coin"></span><span id="cn" class="num">0</span></span></div>
   <div class="tl"><button id="snd" class="ib" type="button" aria-label="Sesi aç ya da kapat"></button><button id="help" class="ib" type="button" aria-label="Nasıl oynanır">?</button></div>
   <div id="pops" aria-live="polite"></div>
   <div id="route" hidden></div>
@@ -48,7 +49,10 @@
     <li><b>Kalkış:</b> halka dolarken <span class="sw" style="background:#4ee07a"></span>yeşilde dokun: kusursuz. <span class="sw" style="background:#ffd23f"></span>Sarı iyi. Halka tamamen dolarsa roket patlar ve yük kaybolur.</li>
     <li><b>İtici:</b> ilk kademe ayrılınca küçük pencerede düşer. Geri dönüş ve giriş yanışında yeşilde kes, iniş yanışında yeşilde ateşle.</li>
     <li><b>Kayıplar:</b> Serçe ve Temel itici hep senindir. Satın aldığın roket patlarsa, itici kötü inerse stoktan düşer. Satın alınan itici 5 sefer dayanır.</li>
-    <li><b>Kervansaray:</b> haftada bir yağma hakkın var. Katılmak isteğe bağlı.</li>
+    <li><b>Şehir:</b> Komuta Merkezi diğer binaların tavanıdır. İnşaat vardiyayla ilerler: roket varınca 1, itici sağlam inince 1 vardiya biter.</li>
+    <li><b>Yağma:</b> haftada 3 dalış hakkın var, isteğe bağlı. Katılırsan sana da akın gelir. Kasadaki maden çalınamaz, kalkan bütün akınları durdurur.</li>
+    <li><b>İttifak:</b> üyeler inşaatına yardım eder, birlikte yörünge istasyonu kurarsınız. Her teslimat Ay-Mars haftasına puan yazar.</li>
+    <li><b>Mağaza:</b> bu bir demo, gerçek para alınmaz.</li>
   </ol>
   <p class="keys">Klavye: Boşluk dokunmanın yerine geçer, C pencereleri değiştirir.</p>
 </template>

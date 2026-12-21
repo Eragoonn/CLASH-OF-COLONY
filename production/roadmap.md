@@ -152,8 +152,8 @@ bloke eder · **P1** = MVP'yi bloke eder · **P2** = A6 ve sonrası. Önerilen c
 |---|---|---|---|---|
 | 1 | P0 | MVP tek taraf mı, iki taraf mı? Dilimde hangi taraf? | `game-concept.md` (MVP) | Dilim tek taraf, MVP iki taraf (§2 A4). Taraf seçimi kullanıcının |
 | 2 | P0 | Koloni ekranında yapı yerleştirme var mı, yoksa seviye otomatik mi görünür? | `game-concept.md`, `systems-index.md` | v1'de otomatik yerleşim; oyuncu yalnızca hangi binanın yükseleceğini seçer |
-| 3 | P0 | "Satın alınan avantaj yok" anti-sütun olarak kesinleşsin mi (yağma ve kayıp koruması dahil)? | `game-pillars.md`, `caravanserai-raid.md`, `economy.md` | Evet, kesinleşsin |
-| 4 | P1 | Para kazanma modeli: reklam, kozmetik, sezon kartı, kolaylık? | `game-concept.md`, `economy.md`, `story-arc.md` | Kozmetik + kolaylık (ör. kuyu kapasitesi); isteğe bağlı ödüllü reklam. A4 sonunda karar |
+| 3 | P0 | "Satın alınan avantaj yok" anti-sütun olarak kesinleşsin mi (yağma ve kayıp koruması dahil)? | `game-pillars.md`, `caravanserai-raid.md`, `economy.md` | Geçersiz: Eragon 22 Ara 2026'da kalkan, eşya ve güçlendirici satışına karar verdi (`economy.md` §3.8) |
+| 4 | P1 | Para kazanma modeli: reklam, kozmetik, sezon kartı, kolaylık? | `game-concept.md`, `economy.md`, `story-arc.md` | Kozmetik + kolaylık (ör. kuyu kapasitesi); isteğe bağlı ödüllü reklam. **Karar (22 Ara 2026):** kalkan, eşya, güçlendirici ve elmas satışı; demo v0.6'da denendi |
 | 5 | P1 | Sütun adları ve öncelik sırası (3 > 1 > 2 > 4) uygun mu? | `game-pillars.md` | Doküman önerisi korunsun |
 
 ### Çekirdek his (fırlatma ve iniş)

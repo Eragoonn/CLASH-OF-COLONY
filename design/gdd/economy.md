@@ -133,8 +133,10 @@ Yükseltmeler **hesap bazlıdır** (demo gibi): roket patlasa da yükseltme kayb
    Gizli değil, rastgele değil.
 5. **Risk şeffaflığı:** Satın alınmış roket/itici seçiliyken FIRLAT öncesi "Riskteki değer:
    roket X + itici Y + yük Z" satırı gösterilir. Temel ile uçarken "Risk yok" yazar.
-6. **Gerçek para ile kayıp koruması satılmaz [ÖNERİ, creative-director onayı gerekli]:**
-   "Sigorta", "patlamayı geri al" gibi teklifler kayıp korkusunu paraya çevirir; önerilmez.
+6. **Kalkan, eşya ve güçlendirici satılır [KESİN, Eragon, 22 Ara 2026]:** Oyun para kazanmayı hedefler. Önceki
+   "kayıp koruması satılmaz" önerisi geçersizdir. Korkuluklar [ÖNERİ]: rastgele sandık yok, ürünün içeriği ve ₺ karşılığı
+   yazar, kalkanın bekleme süresi var, yağmalanana bedava kalkan verilir, yağmaya katılmayana akın gelmez, patlama anında
+   teklif çıkmaz. Ürün ve fiyat listesi: `prototypes/clash-of-colony/src/economy.js` (fiyatlar örnektir).
 7. **Yağma tavanı:** Haftalık yağma kaybı ≤ depodaki madenin %10'u ve ≤ 2 saatlik üretim
    (2 × R(L)); Sessiz Sinyal'de kayıp 0. Saldıranın kazancı savunanın kaybını geçmez.
 
@@ -315,8 +317,8 @@ birikir (enflasyon). Geç oyun sink'i (kozmetik, sezon, Kervansaray) tanımlanma
 
 ## Açık sorular
 
-1. **Para kazanma modeli** (öneri, karar değil): yalnızca kozmetik + kolaylık (ör. kuyu
-   kapasitesi), kayıp koruması satılmasın mı? → creative-director.
+1. ~~Para kazanma modeli~~ Karar verildi (22 Ara 2026): kalkan, eşya ve güçlendirici satışı (§3.8 madde 6). Açık kalan:
+   gerçek fiyatlar ve hangi mağazalarda satılacağı.
 2. **Geç oyun sink'i:** koloni 10 sonrası coin nereye gidecek? (kozmetik, sezonluk koloni
    genişletme, Kervansaray giriş bedeli…)
 3. Roket satılabilsin mi (ör. %40 değer)? v0.1: hayır.

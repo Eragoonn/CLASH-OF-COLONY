@@ -31,6 +31,8 @@ const Snd = (() => {
     bad: () => [330, 277, 220].forEach((f, i) => note(f, i * .16, .3, 'triangle', .18)),
     land: () => { hiss(0, .7, 1.2, 420, 'lowpass'); [392, 523, 659, 784].forEach((f, i) => note(f, .15 + i * .09, .4, 'triangle', .2)); },
     sep: () => { note(120, 0, .12, 'square', .16, 50); hiss(0, .12, 2.2, 1400); hiss(.08, .7, .9, 2600, 'highpass'); note(210, .02, .35, 'triangle', .12, 70); },
+    alarm: () => [0, .22, .44].forEach(t => { note(740, t, .12, 'square', .07); note(554, t + .11, .12, 'square', .07); }),
+    gem: () => [1320, 1760, 2217].forEach((f, i) => note(f, i * .06, .22, 'triangle', .13)),
     zap: () => { note(900, 0, .3, 'sawtooth', .12, 90); hiss(0, .3, .8, 1800); }
   };
   return {

@@ -8,10 +8,10 @@ const inp = { tap: false, tilt: { x: 0, z: 0 } };
 const keys = new Set();
 
 function newFlight(m) {
-  MS = m; world = m.dir === 'supply' ? 'earth' : G.side; m.dest = m.dir === 'supply' ? G.side : 'earth';
+  MS = m; world = m.dir === 'supply' ? 'earth' : G.side; m.dest = m.dir === 'supply' ? G.side : m.dir === 'ally' ? 'ally' : 'earth';
   Object.assign(C, { ACCM: m.th, ZW: m.zw, FUELM: m.fuel, HKM: m.heat });
   setRocket(m.rocket, m.booster, G.up);
-  const P0 = planets[0], pc = { earth: [0x3f8fe0, 0x63c06a], moon: [0xc9cfe6, 0x7d86a8], mars: [0xff6a3d, 0xb8402a] }[m.dest];
+  const P0 = planets[0], pc = { earth: [0x3f8fe0, 0x63c06a], moon: [0xc9cfe6, 0x7d86a8], mars: [0xff6a3d, 0xb8402a], ally: [0xe9edf8, 0x4ee07a] }[m.dest];
   P0.body.material.color.setHex(pc[0]); P0.band.material.color.setHex(pc[1]); P0.glow.material.color.setHex(pc[0]);
   S = Logic.create(); view = 'rocket'; overT = 0; swapT = 0; ringT = 0; shake = 0; boosterDead = false;
   for (const s of RST) s.visible = true;
@@ -25,8 +25,8 @@ function clearFx() {
   for (const c of conf) { c.life = 0; c.m.visible = false; }
   for (const p of puffs) { p.life = 0; p.m.visible = false; }
 }
-const placeTo = d => d === 'earth' ? "Liman'a" : Eco.SIDES[d].to;
-const placeName = d => d === 'earth' ? 'Liman' : Eco.SIDES[d].name;
+const placeTo = d => d === 'earth' ? "Liman'a" : d === 'ally' ? 'İstasyona' : Eco.SIDES[d].to;
+const placeName = d => d === 'earth' ? 'Liman' : d === 'ally' ? 'İstasyon' : Eco.SIDES[d].name;
 const oreName = () => Eco.SIDES[G.side].ore;
 function cargoText(m) { return m.dir === 'mine' ? `${fmt(m.ore)} ${oreName()}` : [m.kol && `${m.kol} kolonist`, m.mal && `${m.mal} malzeme`].filter(Boolean).join(' ve '); }
 
