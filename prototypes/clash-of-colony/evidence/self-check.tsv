@@ -1,0 +1,56 @@
+time	2026-12-21 14:00:23
+keep	lines	0	pinned	0
+checklist	L1	pass	evidence/play.png	Look: temiz, parlak, yuvarlak hatlı 2D vektör; dikey 9:16. Liman (fırlatma şehri) gece mor-lacivert gökyüzü, uzay katmanlarına çıktıkça bulutsu ve yıldız. Ay seferleri mavi-gri (#0B1A33, #1E3A6E, #C9CED6, #5FD4FF), Mars seferleri kızıl tozlu (#2A0F0A, #8E2F1C, #D9632B, #FF3B2F) tonlarda varış sahnesi. Halka renkleri yeşil kusursuz, sarı iyi, kırmızı geç. Rakamlar kalın ve oyunsu (Russo One tarzı, yoksa kalın sans-serif). Signature detail: itici inerken pistten yükselen ince ikaz ışıkları ve bacakların açılması. Every figure drawn, no emoji, no plain circles.	2D vector shapes, purple night Liman, nebula with altitude, ring colours green/yellow/red, bold numbers, pad warning lights and legs (index.html drawPad, drawStage)
+checklist	L2	pass	evidence/play.png	References: türün dikey roket fırlatma oyunları (büyük irtifa sayacı üstte, roket ortada, kademe ayırma zamanlaması) — yalnızca tür düzeni; adı, görseli, arayüzü kopyalanmaz. Gerçek dünyadaki yeniden kullanılabilir itici inişleri (dikey, bacaklar açık, son anda yanış).	big altitude on top, rocket centre, ring beside it; own art and names; booster landing phase
+checklist	L3	pass	evidence/play.png	View: 2D · Camera: kalkışta roket yukarı çıkıp ekranın ortasına oturur, dünya aşağı akar. İniş fazında iticiyi ve pisti gösteren takip kamerası.	rocket climbs to 62% of the screen and the world scrolls (index.html updateFlight rocketY); landing view shows booster and pad (drawLanding)
+checklist	F1	pass	evidence/play.png	Kademe halkasıyla 3–6 kademeli fırlatma, KUSURSUZ / İYİ / GEÇ notları, irtifa sayacı ve en iyi irtifa	3-6 stages by Kademe level (STAGES_BY_LV), grades KUSURSUZ/İYİ/GEÇ/ERKEN, altitude and best (hudTop)
+checklist	F2	noevidence	index.html:updateLanding	İtici geri iniş fazı: basılı tut motor, sol/sağ yön, rüzgâr, sınırlı yakıt, iniş hızı ve açı göstergesi	hold to burn, left/right pads, gusting wind, fuel bar, speed gauge with safe zone, lean indicator
+checklist	F3	noevidence	index.html:drawHangar	Hangar: 5 güçlendirme × 5 seviye (Motor, Kademe, Yakıt tankı, İniş bacakları, Kargo), coin maliyeti artan	5 upgrades x 4 bought levels (level 0-4 = 5 levels), cost grows by upgradeCostGrowth
+checklist	F4	noevidence	index.html:DESTS	Üç hedef: Yörünge İstasyonu, Ay, Mars; her biri irtifa eşiği, kolonist ve malzeme ihtiyacı	station 120 km, Moon 380, Mars 760; colonists and crates per base in config.js
+checklist	F5	noevidence	index.html:drawHangar	Koloni ilerleme çubukları (Ay üssü, Mars üssü) ve kurulunca kutlama	Moon and Mars base progress bars; founded message on arrival and win screen when Mars is founded
+checklist	F6	noevidence	index.html:arrivePanel	Varış sahnesi: hedef gezegen büyür, yük teslim edilir, coin akar	destination grows during the climb, delivery panel with colonists, crates and coin
+checklist	F7	noevidence	index.html:TIPS	Esprili PUSULA mesajları ve komik başarısızlık metinleri	PUSULA tips in the hangar, comic fail and crash lines
+checklist	F8	noevidence	index.html:scenes	Başlık, duraklatma, ses aç/kapa, sonuç ekranı, ilerleme tarayıcıda kaydedilir	title, pause (P / leaving the tab), mute (M and speaker), results scene, localStorage save
+checklist	S1	pass	evidence/play.png	kademe halkası ile fırlatma · in the slice	stage ring launch
+checklist	S2	noevidence	index.html:updateLanding	itici geri iniş · in the slice	booster landing
+checklist	S3	noevidence	index.html:updateHangar	roket güçlendirme seviyeleri · in the slice	upgrades
+checklist	S4	noevidence	index.html:deliver	gezegenlere insan ve malzeme taşıma · in the slice	colonists and crates delivered to the highest reached destination
+checklist	S5	noevidence	index.html:deliver	koloni kurma ve yükseltme · thin stand-in	thin stand-in: base progress counts toward founding the Moon and Mars bases
+checklist	M1	noevidence	index.html:drawFlight	Başlık ekranında FIRLAT'a basılır; PUSULA (koloni yapay zekası) tek satırla "Halka yeşile gelince dokun" der.	title FIRLAT starts the first flight; PUSULA bubble "Halka yeşile gelince dokun!" on the first stage
+checklist	M2	noevidence	index.html:updateFlight	Roket ateşlenir, duman ve sarsıntı, ağır bir kalkış.	0.9 s ignition with smoke and shake before lift-off
+checklist	M3	pass	evidence/play.png	Roketin yanında halka dolar; ilk dokunuşta 1. kademe ayrılır ve dönerek düşer, irtifa sayacı hızlanır.	ring fills beside the rocket; a tap drops the spent stage tumbling, altitude jumps
+checklist	M4	pass	evidence/play.png	2. ve 3. kademe aynı şekilde.	stages 2 and 3 the same
+checklist	M5	noevidence	index.html:arrivePanel	Son kademeden sonra roket süzülür, "Yörünge İstasyonu: teslimat" ve kolonist, malzeme, coin yazar, coin akar.	glide after the last stage, delivery panel with colonists, crates and coin
+checklist	M6	noevidence	index.html:startLanding	Sonra kamera düşen iticiye geçer: "İticiyi indir!	landIntro panel "İTİCİYİ İNDİR!"
+checklist	M7	noevidence	index.html:drawLanding	Basılı tut = motor".	hint "Basılı tut = motor · oklar = yön"
+checklist	M8	noevidence	index.html:updateLanding	Oyuncu basılı tutarak yavaşlatır, piste oturur, bacaklar açılır, "SAĞLAM İNİŞ +40".	legs open under 200 px, SAĞLAM İNİŞ and +40 in the report
+checklist	M9	not_assessed	-	Kancanın ilk ödülü burada.	a feel line: the person's play decides
+checklist	C1	noevidence	index.html:ringFor	İlk sefer (Yörünge İstasyonu) hatalara toleranslı.	first ring 2.4 s with wide slices; three İYİ taps reach 182 km against 120
+checklist	C2	noevidence	config.js:moonAltitude	2.–3. seferde Ay hedefi açılır ve ulaşmak için daha yüksek irtifa gerekir; temel roketle zorlanılır, güçlendirme gerekir.	Moon needs 380 km; base rocket peaks near 230, so upgrades are needed
+checklist	C3	noevidence	index.html:ringFor	Halka her kademede hızlanır ve yeşil dilim daralır.	ring time and slice widths shrink per stage
+checklist	C4	noevidence	index.html:updateFlight	Kaçırılan halka (hiç dokunmamak) roketi patlatır: yük ve yakıt ücreti gider, temel roket kaybolmaz.	no tap before the ring fills: boom, cargo lost, fee spent, the base rocket stays
+checklist	C5	noevidence	index.html:updateLanding	İtici inişinde rüzgâr yan iter, yakıt sınırlıdır; hızlı ya da yan yatarak iniş iticiyi patlatır ve tamir ücreti çıkar.	wind, fuel limit, crash on speed, lean or off-pad, repair fee in the report
+checklist	C6	noevidence	config.js:marsAltitude	Mars hedefi tüm güçlendirmelerin birkaç seviye alınmasını ve temiz bir halka serisini ister.	Mars 760 km: 6 stages and Motor 4 give about 806 with all İYİ, 1008 with all KUSURSUZ
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+digits	log	900 66px "Trebuchet MS", "Segoe UI", system-ui, sans-serif	proportional	17.08
+digits	log	800 16px "Trebuchet MS", "Segoe UI", system-ui, sans-serif	proportional	4.008
+digits	log	800 13px "Trebuchet MS", "Segoe UI", system-ui, sans-serif	proportional	3.256
+digits	log	900 22px "Trebuchet MS", "Segoe UI", system-ui, sans-serif	proportional	5.693
+measure	step-time	play	0.022	1.800	364
+lane	play	stop	6.1	122
+uncaught	play	0
+text	play	canvas	471,500,512,512	14.6	11.67	inside	İstasyon
+text	play	canvas	471,381,483,390	14.6	8.37	inside	Ay
+text	play	canvas	471,203,496,212	14.6	7.92	inside	Mars
+text	play	canvas	595,37,687,74	72.0	19.90	inside	162
+text	play	canvas	629,83,651,95	22.5	8.37	inside	km
+text	play	canvas	598,101,681,114	18.0	8.31	inside	EN İYİ 162 km
+text	play	canvas	457,22,489,30	14.6	7.51	inside	HEDEF
+text	play	canvas	457,31,519,49	21.4	17.94	inside	İstasyon
+text	play	canvas	458,52,493,60	14.6	10.40	inside	120 km
+text	play	canvas	792,26,823,39	23.6	17.94	inside	100
+screen	play	drawn
+shot	play	prototypes/clash-of-colony/evidence/play.png
+responds	changed	76
