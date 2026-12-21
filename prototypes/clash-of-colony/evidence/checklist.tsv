@@ -1,0 +1,31 @@
+L1	pass	evidence/play.png	2D vector shapes, purple night Liman, nebula with altitude, ring colours green/yellow/red, bold numbers, pad warning lights and legs (index.html drawPad, drawStage)
+L2	pass	evidence/play.png	big altitude on top, rocket centre, ring beside it; own art and names; booster landing phase
+L3	pass	evidence/play.png	rocket climbs to 62% of the screen and the world scrolls (index.html updateFlight rocketY); landing view shows booster and pad (drawLanding)
+F1	pass	evidence/play.png	3-6 stages by Kademe level (STAGES_BY_LV), grades KUSURSUZ/İYİ/GEÇ/ERKEN, altitude and best (hudTop)
+F2	pass	index.html:605	hold to burn, left/right pads, gusting wind, fuel bar, speed gauge with safe zone, lean indicator
+F3	pass	index.html:905	5 upgrades x 4 bought levels (level 0-4 = 5 levels), cost grows by upgradeCostGrowth
+F4	pass	index.html:183	station 120 km, Moon 380, Mars 760; colonists and crates per base in config.js
+F5	pass	index.html:905	Moon and Mars base progress bars; founded message on arrival and win screen when Mars is founded
+F6	pass	index.html:795	destination grows during the climb, delivery panel with colonists, crates and coin
+F7	pass	index.html:418	PUSULA tips in the hangar, comic fail and crash lines
+F8	pass	index.html:1004	title, pause (P / leaving the tab), mute (M and speaker), results scene, localStorage save
+S1	pass	evidence/play.png	stage ring launch
+S2	pass	index.html:605	booster landing
+S3	pass	index.html:984	upgrades
+S4	pass	index.html:495	colonists and crates delivered to the highest reached destination
+S5	pass	index.html:495	thin stand-in: base progress counts toward founding the Moon and Mars bases
+M1	pass	index.html:735	title FIRLAT starts the first flight; PUSULA bubble "Halka yeşile gelince dokun!" on the first stage
+M2	pass	index.html:520	0.9 s ignition with smoke and shake before lift-off
+M3	pass	evidence/play.png	ring fills beside the rocket; a tap drops the spent stage tumbling, altitude jumps
+M4	pass	evidence/play.png	stages 2 and 3 the same
+M5	pass	index.html:795	glide after the last stage, delivery panel with colonists, crates and coin
+M6	pass	index.html:460	landIntro panel "İTİCİYİ İNDİR!"
+M7	pass	index.html:814	hint "Basılı tut = motor · oklar = yön"
+M8	pass	index.html:605	legs open under 200 px, SAĞLAM İNİŞ and +40 in the report
+M9	not_assessed	-	a feel line: the person's play decides
+C1	pass	index.html:193	first ring 2.4 s with wide slices; three İYİ taps reach 182 km against 120
+C2	pass	config.js:24	Moon needs 380 km; base rocket peaks near 230, so upgrades are needed
+C3	pass	index.html:193	ring time and slice widths shrink per stage
+C4	pass	index.html:520	no tap before the ring fills: boom, cargo lost, fee spent, the base rocket stays
+C5	pass	index.html:605	wind, fuel limit, crash on speed, lean or off-pad, repair fee in the report
+C6	pass	config.js:25	Mars 760 km: 6 stages and Motor 4 give about 806 with all İYİ, 1008 with all KUSURSUZ

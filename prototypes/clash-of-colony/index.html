@@ -1,0 +1,1150 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Fırlat, iticiyi indir, güçlendir döngüsü 10-15 dakika oynatır mı? -->
+<!-- Date: 2026-12-21 -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>CLASH OF COLONY</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07051a; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas { display: block; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script src="config.js"></script>
+<script>
+'use strict';
+// CLASH OF COLONY demo: launch the rocket stage by stage, fly the separated booster back onto the
+// pad, spend the coin on upgrades and carry colonists and crates to the station, the Moon and Mars.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value });
+const STEP = 1 / 60;
+const W = 540, H = 960;          // portrait 9:16
+const PIXEL = false;
+const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+const TITLE = 'CLASH OF COLONY';
+const CONTROLS = ['Dokun / Space: kademe ayır', 'İniş: basılı tut = motor, oklar = yön', 'P: duraklat · M: ses'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
+const CHEAP = params.get('render') === 'cheap';
+const CHECKED = !!(window.GAME_CLOCK || navigator.webdriver) || /Headless/.test(navigator.userAgent);
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+let fxSeed = 777; // cosmetic randomness (sparks, smoke): its own stream so it never shifts gameplay
+function frnd() {
+  fxSeed = (fxSeed + 0x6D2B79F5) | 0;
+  let t = Math.imul(fxSeed ^ (fxSeed >>> 15), fxSeed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = [];
+
+// ---- Palette ---------------------------------------------------------------------------
+const C = {
+  night: '#120D2A', panel: '#1A1538', panel2: '#251E4E', line: '#3A3170', text: '#F4F1FF', dim: '#A9A3CC',
+  accent: '#8F7BFF', cta: '#FFD23F', ctaInk: '#2A1800',
+  perfect: '#4EE07A', good: '#FFD23F', late: '#FF4B4B', early: '#FF8A3D',
+  coin: '#FFC83A', coinDark: '#C78A12',
+  moonBg: '#0B1A33', moonPanel: '#1E3A6E', moonSurf: '#C9CED6', moonSec: '#8C929C', moonAcc: '#5FD4FF',
+  marsBg: '#2A0F0A', marsPanel: '#8E2F1C', marsSurf: '#D9632B', marsSec: '#E8B98A', marsAcc: '#FF3B2F',
+  hull: '#EEF1F6', hullShade: '#B9C0CE', dark: '#2B2F3A', stripe: '#3C6FE0',
+};
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let VIEW = { s: 1, ox: 0, oy: 0 };
+function fit() {
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const r = k * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * k) + 'px'; canvas.style.height = Math.round(H * k) + 'px';
+  canvas.style.marginTop = Math.max(0, Math.floor((innerHeight - H * k) / 2)) + 'px';
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  VIEW = { s: k };
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center', weight = 800, stroke = null) {
+  ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size / 6); ctx.strokeStyle = stroke; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = c; ctx.fillText(s, x, y);
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function fmt(n) { return Math.round(n).toLocaleString('tr-TR'); }
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---- Input: keys and touch -------------------------------------------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code);
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('blur', () => { down.clear(); pointer.down = false; });
+const pointer = { x: 0, y: 0, down: false, tap: null };
+function toLogical(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+}
+canvas.addEventListener('pointerdown', e => {
+  startAudio(); const p = toLogical(e);
+  pointer.x = p.x; pointer.y = p.y; pointer.down = true; pointer.tap = p;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', e => { const p = toLogical(e); pointer.x = p.x; pointer.y = p.y; });
+addEventListener('pointerup', () => { pointer.down = false; });
+addEventListener('pointercancel', () => { pointer.down = false; });
+
+// ---- Audio -----------------------------------------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    try {
+      const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+      const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+      out.connect(ac.destination);
+      // a looped noise buffer for the engine roar
+      const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+      const eg = ac.createGain(); eg.gain.value = 0;
+      src.connect(lp).connect(eg).connect(out); src.start();
+      audio = { ac, out, eg, lp };
+    } catch (_) { audio = null; return; }
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.25, slide = 0) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+function engine(level, pitch = 380) {
+  if (!audio) return;
+  audio.eg.gain.setTargetAtTime(muted ? 0 : level, audio.ac.currentTime, 0.05);
+  audio.lp.frequency.setTargetAtTime(pitch, audio.ac.currentTime, 0.1);
+}
+const sfx = {
+  perfect() { tone(880, 0.12, 'triangle', 0.3); setTimeout(() => tone(1320, 0.18, 'triangle', 0.25), 70); },
+  good() { tone(660, 0.14, 'triangle', 0.28); },
+  late() { tone(300, 0.2, 'sawtooth', 0.18, -120); },
+  boom() { tone(120, 0.6, 'sawtooth', 0.35, -90); tone(70, 0.8, 'square', 0.2, -40); },
+  coin() { tone(1046, 0.08, 'square', 0.12); setTimeout(() => tone(1568, 0.12, 'square', 0.12), 60); },
+  land() { tone(220, 0.15, 'triangle', 0.3); setTimeout(() => tone(440, 0.2, 'triangle', 0.25), 90); setTimeout(() => tone(660, 0.3, 'triangle', 0.25), 190); },
+  click() { tone(520, 0.06, 'square', 0.12); },
+  deny() { tone(180, 0.12, 'square', 0.15); },
+};
+
+// ---- Save ------------------------------------------------------------------------------
+const SAVE_KEY = 'clash-of-colony-demo-v1';
+const UPGRADES = [
+  { id: 'motor', name: 'Motor', desc: 'Halkada daha geniş dilim, daha çok irtifa' },
+  { id: 'stage', name: 'Kademe', desc: 'Daha fazla kademe = çok daha yüksek' },
+  { id: 'tank', name: 'Yakıt tankı', desc: 'İniş için daha uzun motor süresi' },
+  { id: 'legs', name: 'İniş bacakları', desc: 'Daha sert inişe dayanır' },
+  { id: 'cargo', name: 'Kargo', desc: 'Sefer başına daha çok insan ve malzeme' },
+];
+const MAXLV = 4;
+const STAGES_BY_LV = [3, 4, 4, 5, 6];
+function freshSave() {
+  return { coins: tune.startCoins, lv: { motor: 0, stage: 0, tank: 0, legs: 0, cargo: 0 }, best: 0,
+    dest: 0, moon: { p: 0, c: 0 }, mars: { p: 0, c: 0 }, flights: 0, landings: 0, moonDone: false, marsDone: false, seenIntro: false };
+}
+let save = freshSave();
+function loadSave() {
+  if (CHECKED || params.has('fresh')) return freshSave();
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.lv) return Object.assign(freshSave(), s); } catch (_) {}
+  return freshSave();
+}
+function writeSave() { if (CHECKED) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
+
+// ---- Game rules (pure, read the config) ------------------------------------------------
+const DESTS = [
+  { id: 'station', name: 'Yörünge İstasyonu', short: 'İstasyon', alt: () => tune.stationAltitude, mult: () => 1 },
+  { id: 'moon', name: 'Ay', short: 'Ay', alt: () => tune.moonAltitude, mult: () => tune.moonMult },
+  { id: 'mars', name: 'Mars', short: 'Mars', alt: () => tune.marsAltitude, mult: () => tune.marsMult },
+];
+function upgradeCost(level) { return Math.round(tune.upgradeBaseCost * Math.pow(tune.upgradeCostGrowth, level) / 5) * 5; }
+function stageCount() { return STAGES_BY_LV[save.lv.stage]; }
+function stageKm(i) { return tune.stageKm * (1 + tune.stageGrowth * i) * (1 + tune.motorPower * save.lv.motor); }
+function cargoCap() { const k = 1 + tune.cargoPerLevel * save.lv.cargo; return { p: Math.round(tune.basePeople * k), c: Math.round(tune.baseCrates * k) }; }
+function maxReach(power) { let s = 0; for (let i = 0; i < stageCount(); i++) s += stageKm(i) * power; return s * (1 + tune.coastShare); }
+function ringFor(i) {
+  const w = save.lv.motor * tune.motorWiden;
+  const gw = Math.max(0.06, tune.goodWidth - tune.goodShrink * i + w);
+  const pw = Math.max(0.02, Math.min(gw * 0.8, tune.perfectWidth - tune.perfectShrink * i + w * 0.6));
+  const a = 0.5 + rng() * (0.92 - 0.5 - gw);
+  const pa = a + (gw - pw) * (0.25 + rng() * 0.5);
+  return { dur: Math.max(1.1, tune.ringTime - tune.ringSpeedUp * i), a, b: a + gw, pa, pb: pa + pw };
+}
+function grade(p, r) {
+  if (p < r.a) return 'early';
+  if (p >= r.pa && p <= r.pb) return 'perfect';
+  if (p <= r.b) return 'good';
+  return 'late';
+}
+const GRADE = {
+  perfect: { label: 'KUSURSUZ', color: C.perfect, power: () => tune.perfectPower },
+  good: { label: 'İYİ', color: C.good, power: () => tune.goodPower },
+  late: { label: 'GEÇ', color: C.late, power: () => tune.latePower },
+  early: { label: 'ERKEN', color: C.early, power: () => tune.earlyPower },
+};
+
+// ---- Starfield (cosmetic, fixed) -------------------------------------------------------
+const STARS = []; for (let i = 0; i < 160; i++) STARS.push({ x: frnd() * W, y: frnd() * 2000, r: 0.6 + frnd() * 1.6, z: 0.2 + frnd() * 0.8 });
+const CITY = []; { let x = -10; while (x < W + 20) { const w = 22 + frnd() * 40; CITY.push({ x, w, h: 40 + frnd() * 110, lit: frnd() }); x += w + 4; } }
+
+// ---- Drawing: figures -------------------------------------------------------------------
+function flame(x, y, w, len, t, power = 1) {
+  const f = len * (0.85 + 0.15 * Math.sin(t * 40) + 0.08 * Math.sin(t * 23)) * power;
+  const g = ctx.createLinearGradient(0, y, 0, y + f);
+  g.addColorStop(0, '#FFFBE0'); g.addColorStop(0.25, '#FFD23F'); g.addColorStop(0.6, '#FF7A3D'); g.addColorStop(1, 'rgba(255,60,40,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w / 2, y);
+  ctx.quadraticCurveTo(x - w * 0.6, y + f * 0.45, x, y + f); ctx.quadraticCurveTo(x + w * 0.6, y + f * 0.45, x + w / 2, y); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.moveTo(x - w * 0.22, y);
+  ctx.quadraticCurveTo(x, y + f * 0.35, x + w * 0.22, y); ctx.fill();
+}
+// one stage cylinder; bottom-centre at (x, y)
+function drawStage(x, y, w, h, i, first, legs = 0) {
+  const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+  g.addColorStop(0, C.hullShade); g.addColorStop(0.35, C.hull); g.addColorStop(0.7, '#FFFFFF'); g.addColorStop(1, C.hullShade);
+  ctx.fillStyle = g; rr(x - w / 2, y - h, w, h, 4); ctx.fill();
+  ctx.fillStyle = i % 2 ? C.stripe : C.accent; ctx.fillRect(x - w / 2, y - h + 5, w, 5);
+  ctx.fillStyle = C.dark; ctx.fillRect(x - w / 2, y - 4, w, 4);
+  ctx.strokeStyle = 'rgba(40,45,60,0.25)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x - w / 2 + 3, y - h * 0.55); ctx.lineTo(x + w / 2 - 3, y - h * 0.55); ctx.stroke();
+  if (first) { // grid fins and folded or open legs, the booster's signature
+    ctx.fillStyle = C.dark;
+    ctx.fillRect(x - w / 2 - 6, y - h + 14, 6, 8); ctx.fillRect(x + w / 2, y - h + 14, 6, 8);
+    ctx.strokeStyle = '#7A8194'; ctx.lineWidth = 1;
+    for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x - w / 2 - 6 + k * 2, y - h + 14); ctx.lineTo(x - w / 2 - 6 + k * 2, y - h + 22); ctx.stroke(); }
+    ctx.strokeStyle = C.dark; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    const L = 18 + legs * 10, ang = legs * 0.9;
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(x + s * (w / 2 - 1), y - 16);
+      ctx.lineTo(x + s * (w / 2 - 1) + s * Math.sin(ang) * L, y - 16 + Math.cos(ang) * L * (legs > 0.05 ? 1 : 0.85));
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+  // engine bell
+  ctx.fillStyle = '#4A5063'; ctx.beginPath(); ctx.moveTo(x - w * 0.28, y); ctx.lineTo(x + w * 0.28, y);
+  ctx.lineTo(x + w * 0.36, y + 7); ctx.lineTo(x - w * 0.36, y + 7); ctx.fill();
+}
+function drawCapsule(x, y, w, side) {
+  const h = w * 1.25;
+  ctx.fillStyle = side === 'mars' ? C.marsSurf : side === 'moon' ? C.moonAcc : C.accent;
+  ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x + w / 2, y);
+  ctx.quadraticCurveTo(x + w / 2, y - h * 0.7, x, y - h); ctx.quadraticCurveTo(x - w / 2, y - h * 0.7, x - w / 2, y); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y - h * 0.42, w * 0.17, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0B1A33'; ctx.beginPath(); ctx.arc(x, y - h * 0.42, w * 0.11, 0, Math.PI * 2); ctx.fill();
+}
+// full stack; (x, y) is the bottom of the lowest remaining stage
+function drawRocket(x, y, total, left, side, t, burning, power) {
+  const w = 30, sh = 46;
+  let yy = y;
+  for (let i = total - left; i < total; i++) { drawStage(x, yy, w - (i - (total - left)) * 0, sh, i, i === 0, 0); yy -= sh; }
+  drawCapsule(x, yy, w, side);
+  if (burning) flame(x, y + 6, w * 0.6, 60, t, power);
+  return { top: yy - w * 1.25, h: y - (yy - w * 1.25) };
+}
+function drawBooster(x, y, ang, legs, burning, t, crashed) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  if (burning && !crashed) flame(0, 7, 18, 42, t, 1);
+  drawStage(0, 0, 30, 92, 0, true, legs);
+  // nose cap where the upper stage sat
+  ctx.fillStyle = C.dark; rr(-15, -96, 30, 6, 3); ctx.fill();
+  ctx.restore();
+}
+function drawPlanet(x, y, r, kind, t) {
+  ctx.save();
+  if (kind === 'moon') {
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    g.addColorStop(0, '#F2F5FA'); g.addColorStop(0.6, C.moonSurf); g.addColorStop(1, C.moonSec);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(80,90,110,0.35)';
+    for (const [dx, dy, s] of [[-0.3, -0.2, 0.18], [0.25, 0.1, 0.13], [-0.05, 0.42, 0.1], [0.4, -0.38, 0.08], [-0.48, 0.25, 0.07]]) { ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, s * r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(95,212,255,0.5)'; ctx.lineWidth = Math.max(2, r * 0.03); ctx.beginPath(); ctx.arc(x, y, r * 1.04, 0, Math.PI * 2); ctx.stroke();
+  } else if (kind === 'mars') {
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    g.addColorStop(0, '#F3A574'); g.addColorStop(0.55, C.marsSurf); g.addColorStop(1, C.marsPanel);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,25,12,0.5)'; ctx.lineWidth = Math.max(2, r * 0.05);
+    ctx.beginPath(); ctx.moveTo(x - r * 0.7, y + r * 0.05); ctx.quadraticCurveTo(x - r * 0.1, y - r * 0.15, x + r * 0.6, y + r * 0.12); ctx.stroke();
+    ctx.fillStyle = '#FFF1E6'; ctx.beginPath(); ctx.ellipse(x, y - r * 0.86, r * 0.3, r * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(232,185,138,0.3)'; ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.4, r * 0.15, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'earth') {
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, '#7FC8FF'); g.addColorStop(0.7, '#2F6FD6'); g.addColorStop(1, '#183C7A');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(78,224,122,0.75)';
+    ctx.beginPath(); ctx.ellipse(x - r * 0.25, y - r * 0.1, r * 0.3, r * 0.18, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + r * 0.35, y + r * 0.3, r * 0.2, r * 0.12, -0.3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawStation(x, y, s, t) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(Math.sin(t * 0.4) * 0.05);
+  ctx.fillStyle = '#2F6FD6';
+  for (const sx of [-1, 1]) { rr(sx > 0 ? 22 : -82, -14, 60, 28, 3); ctx.fill(); }
+  ctx.strokeStyle = '#9FC2FF'; ctx.lineWidth = 1.5;
+  for (const sx of [-1, 1]) for (let k = 1; k < 4; k++) { const bx = (sx > 0 ? 22 : -82) + k * 15; ctx.beginPath(); ctx.moveTo(bx, -14); ctx.lineTo(bx, 14); ctx.stroke(); }
+  ctx.fillStyle = C.hullShade; ctx.fillRect(-22, -4, 44, 8);
+  ctx.fillStyle = C.hull; rr(-18, -18, 36, 36, 10); ctx.fill();
+  ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = (Math.sin(t * 4) > 0) ? '#FF5B5B' : '#5A2030'; ctx.beginPath(); ctx.arc(0, -22, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawPad(x, y, w, t, glow) {
+  ctx.fillStyle = '#2A2450'; rr(x - w / 2 - 14, y, w + 28, 16, 4); ctx.fill();
+  ctx.fillStyle = '#4A4380'; ctx.fillRect(x - w / 2, y, w, 6);
+  ctx.strokeStyle = C.cta; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y + 3, w * 0.22, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = C.cta; ctx.font = `900 14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('X', x, y - 2);
+  // the signature: warning lights rising from the pad edges
+  for (const s of [-1, 1]) {
+    const on = (Math.sin(t * 6 + s) > 0) || glow;
+    ctx.fillStyle = on ? '#FF5B5B' : '#5A2030'; ctx.beginPath(); ctx.arc(x + s * (w / 2 + 6), y - 2, 4, 0, Math.PI * 2); ctx.fill();
+    if (on) { const g = ctx.createLinearGradient(0, y, 0, y - 70); g.addColorStop(0, 'rgba(255,91,91,0.35)'); g.addColorStop(1, 'rgba(255,91,91,0)'); ctx.fillStyle = g; ctx.fillRect(x + s * (w / 2 + 6) - 2, y - 70, 4, 70); }
+  }
+}
+function drawTower(x, y) {
+  ctx.strokeStyle = '#3D3570'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 190); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 14, y); ctx.lineTo(x + 14, y - 190); ctx.stroke();
+  ctx.lineWidth = 1.5;
+  for (let k = 0; k < 12; k++) { const yy = y - k * 16; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + 14, yy - 16); ctx.stroke(); }
+  ctx.fillStyle = '#FF5B5B'; ctx.beginPath(); ctx.arc(x + 7, y - 196, 4, 0, Math.PI * 2); ctx.fill();
+}
+function drawPusula(x, y, r) { // the colony AI's face: a compass ring with a needle
+  ctx.fillStyle = '#0E2A4A'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = C.moonAcc; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r - 3, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = C.moonAcc; ctx.beginPath(); ctx.moveTo(x, y - r * 0.6); ctx.lineTo(x + r * 0.2, y); ctx.lineTo(x, y + r * 0.6); ctx.lineTo(x - r * 0.2, y); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y, r * 0.12, 0, Math.PI * 2); ctx.fill();
+}
+function drawCoin(x, y, r) {
+  ctx.fillStyle = C.coinDark; ctx.beginPath(); ctx.arc(x, y + 1.5, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.coin; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#FFF0B0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, Math.PI * 2); ctx.stroke();
+}
+function drawPerson(x, y, s, col) { // a tiny colonist with a helmet
+  ctx.fillStyle = col; rr(x - 5 * s, y - 8 * s, 10 * s, 11 * s, 3 * s); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y - 12 * s, 5 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0B1A33'; ctx.beginPath(); ctx.arc(x + 1 * s, y - 12 * s, 3 * s, 0, Math.PI * 2); ctx.fill();
+}
+function drawCrate(x, y, s) {
+  ctx.fillStyle = '#C78A12'; rr(x - 7 * s, y - 12 * s, 14 * s, 12 * s, 2 * s); ctx.fill();
+  ctx.strokeStyle = '#7A4F05'; ctx.lineWidth = 1.5 * s;
+  ctx.beginPath(); ctx.moveTo(x - 7 * s, y - 6 * s); ctx.lineTo(x + 7 * s, y - 6 * s); ctx.moveTo(x, y - 12 * s); ctx.lineTo(x, y); ctx.stroke();
+}
+function drawLock(x, y, s) {
+  ctx.strokeStyle = C.dim; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(x, y - 4 * s, 6 * s, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = C.dim; rr(x - 9 * s, y - 4 * s, 18 * s, 14 * s, 3 * s); ctx.fill();
+}
+function drawArrow(x, y, dir, s, col) {
+  ctx.fillStyle = col; ctx.beginPath();
+  ctx.moveTo(x + dir * 12 * s, y); ctx.lineTo(x - dir * 8 * s, y - 12 * s); ctx.lineTo(x - dir * 8 * s, y + 12 * s); ctx.fill();
+}
+
+// ---- Particles -------------------------------------------------------------------------
+let parts = [];
+function puff(x, y, n, col, spread = 60, up = 20, life = 1.2, size = 10) {
+  for (let i = 0; i < n; i++) parts.push({ x, y, vx: (frnd() - 0.5) * spread, vy: (frnd() - 0.3) * up, life, max: life, size: size * (0.6 + frnd() * 0.8), col, kind: 'smoke' });
+}
+function sparks(x, y, n, col = '#FFD23F') {
+  for (let i = 0; i < n; i++) { const a = frnd() * Math.PI * 2, v = 60 + frnd() * 220; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6, max: 0.6, size: 2 + frnd() * 2, col, kind: 'spark' }); }
+}
+function updateParts(dt, scroll = 0) {
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt + scroll; p.vx *= 0.97; if (p.kind === 'spark') p.vy += 160 * dt; else p.vy *= 0.97; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0 && p.y < H + 100 && p.y > -200);
+}
+function drawParts() {
+  for (const p of parts) {
+    const a = clamp(p.life / p.max, 0, 1);
+    if (p.kind === 'spark') { ctx.fillStyle = p.col; ctx.globalAlpha = a; ctx.fillRect(p.x, p.y, p.size, p.size); }
+    else { ctx.globalAlpha = a * 0.55; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - a * 0.6), 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
+let floats = [];
+function floatText(s, x, y, col, size = 34) { floats.push({ s, x, y, col, size, t: 0 }); }
+function updateFloats(dt) { for (const f of floats) { f.t += dt; f.y -= 40 * dt; } floats = floats.filter(f => f.t < 1.2); }
+function drawFloats() {
+  for (const f of floats) { const k = f.t < 0.15 ? f.t / 0.15 : 1; ctx.globalAlpha = clamp(1.6 - f.t * 1.3, 0, 1); text(f.s, f.x, f.y, f.size * (0.7 + 0.3 * k), f.col, 'center', 900, 'rgba(10,6,30,0.85)'); }
+  ctx.globalAlpha = 1;
+}
+
+// ---- Buttons (hangar and summaries) ----------------------------------------------------
+let buttons = [];
+function button(id, x, y, w, h, label, opts = {}) {
+  buttons.push({ id, x, y, w, h, on: opts.on });
+  const dis = opts.disabled;
+  const base = dis ? '#3A3F4A' : (opts.color || C.panel2);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(x, y + 4, w, h, opts.r || 14); ctx.fill();
+  ctx.fillStyle = base; rr(x, y, w, h, opts.r || 14); ctx.fill();
+  if (!dis && opts.color) { ctx.fillStyle = 'rgba(255,255,255,0.18)'; rr(x + 4, y + 3, w - 8, h * 0.38, (opts.r || 14) - 4); ctx.fill(); }
+  if (opts.outline) { ctx.strokeStyle = opts.outline; ctx.lineWidth = 3; rr(x, y, w, h, opts.r || 14); ctx.stroke(); }
+  if (label) text(label, x + w / 2, y + h / 2 + 1, opts.size || 22, dis ? '#8C929C' : (opts.ink || C.text), 'center', 900);
+}
+function tapButton() {
+  if (!pointer.tap) return null;
+  const p = pointer.tap;
+  for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b; }
+  return null;
+}
+
+// ---- Scenes ----------------------------------------------------------------------------
+let scene, state;
+const TIPS = {
+  start: 'Halka yeşil dilime gelince dokun. Gerisini iticiye sorarız.',
+  poor: 'Kasada para az. Temel sefer bedava: İstasyon seni bekliyor.',
+  moonLocked: 'Ay için daha yüksek irtifa lazım. Kademe ve Motor işe yarar.',
+  marsLocked: 'Mars uzak. Tüm güçlendirmeler ve temiz bir halka serisi ister.',
+  moonDone: 'Ay Üssü kuruldu! Kolonistler ilk kahvelerini içti. Sırada Mars var.',
+  generic: ['Kaptan, itici yine piste değil otoparka inerse cezayı coinden keserim.', 'Kusursuz ayırma iticiye de moral verir. Bilimsel değil ama doğru.', 'Yakıt tankı büyürse inişte daha uzun süzülürsün.', 'Rüzgâr ok yönünde iter. Ona doğru yatarak karşıla.'],
+};
+function pusulaTip() {
+  if (!save.seenIntro) return TIPS.start;
+  const d = DESTS[save.dest];
+  if (save.coins < tune.freeLaunchBelow) return TIPS.poor;
+  if (save.moonDone && !save.marsDone && save.dest !== 2) return TIPS.moonDone;
+  if (d.id === 'moon' && save.best < d.alt()) return TIPS.moonLocked;
+  if (d.id === 'mars' && save.best < d.alt()) return TIPS.marsLocked;
+  return TIPS.generic[save.flights % TIPS.generic.length];
+}
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  save = loadSave();
+  state = { t: 0, score: 0, gained: '', f: null };
+  parts = []; floats = [];
+}
+
+// a new flight from the current save
+function newFlight() {
+  const d = DESTS[save.dest];
+  const fee = save.coins < tune.freeLaunchBelow ? 0 : tune.fuelFee;
+  save.coins -= fee; save.flights++;
+  const cap = cargoCap();
+  state.f = {
+    phase: 'ignite', t: 0, pt: 0, dest: save.dest, fee, cargo: cap,
+    total: stageCount(), left: stageCount(), idx: 0, ring: null, ringP: 0,
+    alt: 0, altGoal: 0, altShown: 0, contrib: 0, grades: [], streak: 0,
+    rocketY: H - 150, falling: [], exploded: false, boosterLost: false,
+    outcome: null, msg: '', shake: 0, landing: null, rows: [], arrive: null,
+  };
+  state.score = 0;
+  parts = []; floats = [];
+  events.push({ type: 'launch', dest: d.id });
+}
+
+function startLanding(f) {
+  const off = (rng() - 0.5) * 220;
+  f.landing = {
+    x: W / 2 + off, y: H - 150 - tune.landStartHeight, vx: (rng() - 0.5) * 30, vy: tune.landStartSpeed,
+    ang: (rng() - 0.5) * 0.3, fuel: tune.landFuel + tune.fuelPerLevel * save.lv.tank, maxFuel: tune.landFuel + tune.fuelPerLevel * save.lv.tank,
+    windPhase: rng() * 6.28, windDir: rng() < 0.5 ? -1 : 1, legs: 0, burning: false, done: null, t: 0, padX: W / 2,
+  };
+  f.phase = 'landIntro'; f.pt = 0;
+}
+
+function finishFlight(f) {
+  // summary rows: what came in and what went out
+  const d = DESTS[f.dest];
+  if (f.arrive && f.arrive.ok) {
+    f.rows.push([`Teslimat: ${DESTS[f.arrive.dest].short}`, f.arrive.pay]);
+  } else if (f.exploded) f.rows.push(['Yük kayboldu', 0]);
+  else f.rows.push(['Yük Liman\'a döndü', 0]);
+  const altPay = Math.round(f.altShown * tune.altitudeCoin);
+  f.rows.push([`İrtifa ${fmt(f.altShown)} km`, altPay]);
+  const L = f.landing;
+  if (f.boosterLost) f.rows.push(['İtici roketle gitti: tamir', -tune.repairFee]);
+  else if (L && L.done === 'ok') { f.rows.push(['Sağlam iniş', tune.landingBonus]); if (L.perfect) f.rows.push(['Tam merkez, yumuşacık', tune.perfectLandingBonus]); }
+  else if (L) f.rows.push(['İtici patladı: tamir', -tune.repairFee]);
+  if (f.fee) f.rows.push(['Yakıt ücreti (ödendi)', 0]);
+  let sum = 0; for (const r of f.rows) sum += r[1];
+  save.coins = Math.max(0, save.coins + sum);
+  if (f.altShown > save.best) { save.best = f.altShown; f.newBest = true; }
+  if (L && L.done === 'ok') save.landings++;
+  save.seenIntro = true;
+  f.net = sum - f.fee;
+  writeSave();
+  f.phase = 'summary'; f.pt = 0;
+  events.push({ type: 'flight', net: f.net, alt: Math.round(f.altShown) });
+}
+
+function deliver(f) {
+  // the highest destination the altitude reached, never above the one chosen
+  const alt = f.altShown;
+  let reached = -1;
+  for (let i = f.dest; i >= 0; i--) if (alt >= DESTS[i].alt()) { reached = i; break; }
+  if (reached < 0) { f.arrive = { ok: false, short: Math.ceil(DESTS[0].alt() - alt), dest: f.dest }; return; }
+  const d = DESTS[reached];
+  const pay = Math.round((f.cargo.p + f.cargo.c) * tune.pricePerUnit * d.mult());
+  f.arrive = { ok: true, dest: reached, pay, partial: reached < f.dest, short: reached < f.dest ? Math.ceil(DESTS[f.dest].alt() - alt) : 0 };
+  if (d.id === 'moon' && !save.moonDone) {
+    save.moon.p = Math.min(tune.moonBasePeople, save.moon.p + f.cargo.p); save.moon.c = Math.min(tune.moonBaseCrates, save.moon.c + f.cargo.c);
+    if (save.moon.p >= tune.moonBasePeople && save.moon.c >= tune.moonBaseCrates) { save.moonDone = true; f.arrive.founded = 'Ay Üssü'; }
+  }
+  if (d.id === 'mars' && !save.marsDone) {
+    save.mars.p = Math.min(tune.marsBasePeople, save.mars.p + f.cargo.p); save.mars.c = Math.min(tune.marsBaseCrates, save.mars.c + f.cargo.c);
+    if (save.mars.p >= tune.marsBasePeople && save.mars.c >= tune.marsBaseCrates) { save.marsDone = true; f.arrive.founded = 'Mars Üssü'; }
+  }
+  sfx.coin();
+}
+
+const FAIL_LINES = ['Roket patladı. İyi tarafından bak: artık çok daha hafif.', 'Kademe ayrılmadı, roket kendi kendini ayırdı.', 'PUSULA: "Bunu rapora havai fişek gösterisi diye yazıyorum."'];
+const CRASH_LINES = ['İtici piste değil, otoparka indi. Park cezası kesildi.', 'İtici yatay iniş denedi. Önerilmez.', 'Bacaklar "biz bunu konuşmamıştık" dedi.'];
+
+function tapInput() { return pressed('Space') || pressed('Enter') || pressed('ArrowUp') || !!pointer.tap; }
+
+function updateFlight(dt) {
+  const f = state.f; f.t += dt; f.pt += dt;
+  const tapped = tapInput();
+  f.shake = Math.max(0, f.shake - dt * 3);
+  const side = DESTS[f.dest].id;
+  // falling stages
+  for (const s of f.falling) { s.vy += 260 * dt; s.y += s.vy * dt; s.x += s.vx * dt; s.a += s.va * dt; }
+  f.falling = f.falling.filter(s => s.y < H + 200);
+
+  if (f.phase === 'ignite') {
+    engine(0.25 + f.pt * 0.3, 250);
+    f.shake = 0.3 + f.pt * 0.5;
+    if (frnd() < 0.8) puff(W / 2 + (frnd() - 0.5) * 50, H - 140, 2, '#D9D4F0', 160, -10, 1.6, 16);
+    if (f.pt >= tune.ignitionTime) { f.phase = 'stage'; f.pt = 0; f.ring = ringFor(0); f.ringP = 0; }
+  } else if (f.phase === 'stage') {
+    engine(0.5, 380 + f.idx * 40);
+    // lift-off: the rocket climbs to its cruise spot, then the world scrolls
+    f.rocketY = lerp(f.rocketY, H * 0.62, Math.min(1, dt * 0.9));
+    f.ringP += dt / f.ring.dur;
+    const ghost = stageKm(f.idx) * 0.25 * Math.min(1, f.ringP);
+    f.alt = f.altGoal + ghost;
+    if (f.idx === 0 && f.ringP < 0.6 && frnd() < 0.6) puff(W / 2 + (frnd() - 0.5) * 30, f.rocketY + 50, 1, '#CFC8EE', 80, 40, 1.4, 12);
+    if (tapped) {
+      const g = grade(f.ringP, f.ring);
+      const P = GRADE[g].power();
+      f.contrib += stageKm(f.idx) * P;
+      f.altGoal += stageKm(f.idx) * P;
+      f.grades.push(g);
+      f.streak = g === 'perfect' ? f.streak + 1 : 0;
+      floatText(GRADE[g].label + (f.streak > 1 ? ` x${f.streak}` : ''), W * 0.5, f.rocketY - 150, GRADE[g].color, g === 'perfect' ? 42 : 34);
+      (sfx[g] || sfx.good)();
+      // separation: the spent stage tumbles away
+      const bottom = f.rocketY;
+      f.falling.push({ x: W / 2, y: bottom, vx: (frnd() - 0.5) * 40, vy: 40, a: 0, va: (frnd() - 0.5) * 3, i: f.idx, first: f.idx === 0 });
+      sparks(W / 2, bottom - 2, 18, GRADE[g].color);
+      f.shake = g === 'perfect' ? 0.5 : 0.3;
+      f.idx++; f.left--;
+      events.push({ type: 'stage', grade: g });
+      if (f.left <= 0) { f.phase = 'coast'; f.pt = 0; f.coastFrom = f.altGoal; f.coastAdd = f.contrib * tune.coastShare; }
+      else { f.ring = ringFor(f.idx); f.ringP = 0; }
+    } else if (f.ringP >= 1) {
+      // missed the ring: the rocket gives up in a comic puff
+      f.exploded = true; f.boosterLost = f.idx === 0;
+      sfx.boom(); engine(0);
+      sparks(W / 2, f.rocketY - 60, 50, '#FF7A3D'); puff(W / 2, f.rocketY - 60, 26, '#8C88A8', 220, 220, 1.8, 22);
+      f.shake = 1.2; f.msg = FAIL_LINES[save.flights % FAIL_LINES.length];
+      f.phase = 'boom'; f.pt = 0;
+      events.push({ type: 'boom', stage: f.idx });
+    }
+  } else if (f.phase === 'coast') {
+    engine(0.08, 200);
+    const k = Math.min(1, f.pt / 2.6), e = 1 - Math.pow(1 - k, 3);
+    f.alt = f.coastFrom + f.coastAdd * e; f.altGoal = f.alt;
+    if (k >= 1) { deliver(f); f.phase = 'arrive'; f.pt = 0; }
+  } else if (f.phase === 'arrive') {
+    if (f.pt > 2.4 || (f.pt > 0.8 && tapped)) startLanding(f);
+  } else if (f.phase === 'boom') {
+    if (f.pt > 2.2 || (f.pt > 0.8 && tapped)) { if (f.boosterLost) finishFlight(f); else startLanding(f); }
+  } else if (f.phase === 'landIntro') {
+    if (f.pt > 1.6 || (f.pt > 0.5 && tapped)) { f.phase = 'land'; f.pt = 0; }
+  } else if (f.phase === 'land') {
+    updateLanding(f, dt);
+  } else if (f.phase === 'landed') {
+    engine(0);
+    if (f.pt > 2.2 || (f.pt > 0.8 && tapped)) finishFlight(f);
+  } else if (f.phase === 'summary') {
+    engine(0);
+    if (f.pt > 0.6 && tapped) { scene = 'hangar'; state.f = null; return; }
+  }
+  // displayed altitude chases the goal
+  f.altShown = lerp(f.altShown, f.alt, Math.min(1, dt * 4));
+  state.score = Math.round(f.altShown);
+}
+
+function landingControls() {
+  // touch: bottom-left and bottom-right pads steer; holding anywhere else burns
+  let left = down.has('ArrowLeft') || down.has('KeyA'), right = down.has('ArrowRight') || down.has('KeyD');
+  let burn = down.has('Space') || down.has('ArrowUp') || down.has('KeyW');
+  if (pointer.down) {
+    if (pointer.y > H - 170 && pointer.x < 130) left = true;
+    else if (pointer.y > H - 170 && pointer.x > W - 130) right = true;
+    else burn = true;
+  }
+  return { left, right, burn };
+}
+function updateLanding(f, dt) {
+  const L = f.landing; L.t += dt;
+  const ctl = landingControls();
+  const gust = tune.wind * L.windDir * (0.55 + 0.45 * Math.sin(L.t * 0.9 + L.windPhase));
+  L.burning = ctl.burn && L.fuel > 0;
+  let ax = gust, ay = tune.gravity;
+  if (L.burning) { ay -= tune.thrust * Math.cos(L.ang); ax += tune.thrust * Math.sin(L.ang) * 0.6; L.fuel = Math.max(0, L.fuel - dt); }
+  const steer = (ctl.right ? 1 : 0) - (ctl.left ? 1 : 0);
+  // steering leans the booster; a lean pushes it sideways (only with the engine on it pushes hard)
+  L.ang = lerp(L.ang, steer * 0.32, Math.min(1, dt * 3));
+  ax += steer * tune.steer * (L.burning ? 1 : 0.35);
+  L.vx += ax * dt; L.vy += ay * dt; L.vx *= (1 - 0.15 * dt);
+  L.x += L.vx * dt; L.y += L.vy * dt;
+  L.x = clamp(L.x, 30, W - 30);
+  const padY = H - 150;
+  const height = padY - L.y;
+  L.legs = clamp(1 - (height - 40) / 160, 0, 1);
+  engine(L.burning ? 0.55 : 0.05, L.burning ? 420 : 180);
+  if (L.burning && frnd() < 0.5) puff(L.x - Math.sin(L.ang) * 10, L.y + 30, 1, '#BFB8E0', 50, 60, 0.9, 8);
+  if (height <= 0) {
+    L.y = padY;
+    const safe = tune.safeSpeed + tune.legsPerLevel * save.lv.legs;
+    const angDeg = Math.abs(L.ang) * 180 / Math.PI;
+    const onPad = Math.abs(L.x - L.padX) <= tune.padHalfWidth;
+    const ok = onPad && L.vy <= safe && angDeg <= tune.safeAngle && Math.abs(L.vx) <= 40;
+    L.touch = { vy: L.vy, ang: angDeg, off: L.x - L.padX };
+    if (ok) {
+      L.done = 'ok'; L.perfect = L.vy <= safe * 0.5 && Math.abs(L.x - L.padX) <= tune.padHalfWidth * 0.35;
+      L.legs = 1; L.ang = 0; L.vx = 0; L.vy = 0;
+      sfx.land(); puff(L.x, padY, 16, '#CFC8EE', 260, -20, 1.2, 14);
+      floatText(L.perfect ? 'KUSURSUZ İNİŞ' : 'SAĞLAM İNİŞ', W / 2, H * 0.35, L.perfect ? C.perfect : C.good, 40);
+      f.msg = L.perfect ? 'Tam merkez. Defne kayda geçti, kimse inanmayacak.' : 'Bacaklar yerde, itici tek parça. Bir sonraki sefer ucuzladı.';
+    } else {
+      L.done = 'crash';
+      sfx.boom(); sparks(L.x, padY - 20, 50, '#FF7A3D'); puff(L.x, padY - 30, 24, '#8C88A8', 240, 200, 1.8, 22);
+      f.shake = 1; L.reason = !onPad ? 'pist dışı' : L.vy > safe ? 'çok hızlı' : angDeg > tune.safeAngle ? 'çok eğik' : 'yana kaydı';
+      f.msg = (!onPad ? CRASH_LINES[0] : angDeg > tune.safeAngle ? CRASH_LINES[1] : CRASH_LINES[2]);
+    }
+    events.push({ type: 'landing', result: L.done, reason: L.reason || '' });
+    f.phase = 'landed'; f.pt = 0; engine(0);
+  }
+}
+
+// ---- Drawing: flight -------------------------------------------------------------------
+function skyFor(alt, side) {
+  // night city purple at the ground, deep space above, tinted toward the destination's palette
+  const k = clamp(alt / 140, 0, 1);
+  const top = side === 'mars' ? ['#1A1238', '#1B0806'] : side === 'moon' ? ['#1A1238', '#050C1C'] : ['#1A1238', '#08061A'];
+  const low = ['#3B2A78', top[1]];
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, mix(top[0], top[1], k)); g.addColorStop(1, mix(low[0], low[1], k));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function mix(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const r = Math.round(lerp(pa >> 16, pb >> 16, t)), g = Math.round(lerp((pa >> 8) & 255, (pb >> 8) & 255, t)), bl = Math.round(lerp(pa & 255, pb & 255, t));
+  return `rgb(${r},${g},${bl})`;
+}
+function drawStars(scroll, alpha) {
+  ctx.fillStyle = '#FFFFFF';
+  for (const s of STARS) {
+    const y = ((s.y + scroll * s.z) % 2000 + 2000) % 2000 - 500;
+    if (y < -5 || y > H + 5) continue;
+    ctx.globalAlpha = alpha * (0.4 + 0.6 * s.z); ctx.fillRect(s.x, y, s.r, s.r);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawNebula(alt, side) {
+  const k = clamp((alt - 60) / 300, 0, 1); if (k <= 0) return;
+  const col = side === 'mars' ? '255,59,47' : side === 'moon' ? '95,212,255' : '143,123,255';
+  for (const [x, y, r] of [[W * 0.2, H * 0.3, 240], [W * 0.85, H * 0.65, 280]]) {
+    const g = ctx.createRadialGradient(x, y, 10, x, y, r);
+    g.addColorStop(0, `rgba(${col},${0.22 * k})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+}
+function drawGround(off) { // Liman: city, tower, pad; off = how far the ground has scrolled down
+  if (off > H) return;
+  ctx.save(); ctx.translate(0, off);
+  for (const b of CITY) {
+    ctx.fillStyle = '#231B4D'; ctx.fillRect(b.x, H - 120 - b.h, b.w, b.h + 10);
+    ctx.fillStyle = 'rgba(255,210,63,0.55)';
+    for (let yy = H - 112 - b.h; yy < H - 125; yy += 14) for (let xx = b.x + 5; xx < b.x + b.w - 6; xx += 10) if (((xx * 7 + yy * 3) | 0) % 5 < 2) ctx.fillRect(xx, yy, 4, 6);
+  }
+  ctx.fillStyle = '#1A1440'; ctx.fillRect(0, H - 125, W, 125);
+  drawTower(W / 2 - 70, H - 140);
+  drawPad(W / 2, H - 140, 120, state.t, false);
+  ctx.restore();
+}
+function drawRing(cx, cy, r, ring, p) {
+  ctx.lineCap = 'butt';
+  const A = a => -Math.PI / 2 + a * Math.PI * 2;
+  ctx.strokeStyle = 'rgba(20,14,50,0.75)'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  // late zone (after yellow), then yellow, then green; green is the thickest, late is hatched
+  ctx.strokeStyle = 'rgba(255,75,75,0.65)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(cx, cy, r, A(ring.b), A(1)); ctx.stroke();
+  ctx.strokeStyle = C.good; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(cx, cy, r, A(ring.a), A(ring.b)); ctx.stroke();
+  ctx.strokeStyle = C.perfect; ctx.lineWidth = 18; ctx.beginPath(); ctx.arc(cx, cy, r, A(ring.pa), A(ring.pb)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(42,24,0,0.55)'; ctx.lineWidth = 2;
+  for (let q = ring.b + 0.015; q < 1; q += 0.03) { const a = A(q); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r - 5), cy + Math.sin(a) * (r - 5)); ctx.lineTo(cx + Math.cos(a) * (r + 5), cy + Math.sin(a) * (r + 5)); ctx.stroke(); }
+  // filled progress
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, r - 13, A(0), A(Math.min(1, p))); ctx.stroke();
+  // needle
+  const a = A(Math.min(1, p));
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r - 16), cy + Math.sin(a) * (r - 16)); ctx.lineTo(cx + Math.cos(a) * (r + 12), cy + Math.sin(a) * (r + 12)); ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+function hudTop(alt, best, dest) {
+  // big altitude, best below; destination target at left, coin at right
+  text(`${fmt(alt)}`, W / 2, 78, 66, '#FFFFFF', 'center', 900, 'rgba(10,6,30,0.8)');
+  text('km', W / 2, 120, 20, C.dim, 'center', 800);
+  text(`EN İYİ ${fmt(best)} km`, W / 2, 146, 16, C.dim, 'center', 800);
+  ctx.fillStyle = 'rgba(26,21,56,0.85)'; rr(14, 22, 136, 64, 14); ctx.fill();
+  const d = DESTS[dest];
+  text('HEDEF', 26, 36, 13, C.dim, 'left', 800); text(d.short, 26, 55, 19, '#FFFFFF', 'left', 900);
+  text(`${fmt(d.alt())} km`, 26, 75, 13, alt >= d.alt() ? C.perfect : C.dim, 'left', 800);
+  ctx.fillStyle = 'rgba(26,21,56,0.85)'; rr(W - 150, 22, 136, 44, 22); ctx.fill();
+  drawCoin(W - 128, 44, 12); text(fmt(save.coins), W - 26, 45, 22, '#FFFFFF', 'right', 900);
+}
+function altitudeBar(alt, dest) { // left rail: progress toward each destination
+  const x = 30, y0 = H - 210, y1 = 230, top = DESTS[2].alt() * 1.1;
+  ctx.fillStyle = 'rgba(20,14,50,0.7)'; rr(x - 5, y1, 10, y0 - y1, 5); ctx.fill();
+  const yA = v => y0 - (y0 - y1) * clamp(v / top, 0, 1);
+  ctx.fillStyle = C.accent; rr(x - 5, yA(alt), 10, y0 - yA(alt), 5); ctx.fill();
+  DESTS.forEach((d, i) => {
+    const y = yA(d.alt()); const got = alt >= d.alt();
+    ctx.fillStyle = got ? C.perfect : (i === dest ? '#FFFFFF' : C.dim); ctx.fillRect(x - 9, y - 1.5, 18, 3);
+    text(d.short, x + 14, y, 13, got ? C.perfect : (i === dest ? '#FFFFFF' : C.dim), 'left', 800);
+  });
+}
+function drawFlight() {
+  const f = state.f, side = DESTS[f.dest].id;
+  const L = f.landing;
+  const inLanding = ['landIntro', 'land', 'landed'].includes(f.phase) || (f.phase === 'summary' && L);
+  ctx.save();
+  if (f.shake > 0) ctx.translate((frnd() - 0.5) * 8 * f.shake, (frnd() - 0.5) * 8 * f.shake);
+  if (!inLanding) {
+    const alt = f.altShown;
+    skyFor(alt, side);
+    const scroll = alt * 9;
+    drawStars(scroll, clamp(alt / 50, 0.15, 1));
+    drawNebula(alt, side);
+    // the destination swells into view on the way up
+    const dAlt = DESTS[f.dest].alt(), k = clamp(alt / dAlt, 0, 1.2);
+    if (k > 0.35) { const r = lerp(10, 160, (k - 0.35) / 0.85); const y = lerp(150, 320, (k - 0.35) / 0.85);
+      if (side === 'station') drawStation(W * 0.72, y + 40, r / 70, state.t); else drawPlanet(W * 0.72, y, r, side, state.t); }
+    else drawPlanet(W * 0.78, 150, 16, 'earth', 0);
+    const groundOff = Math.max(0, (H - 150 - f.rocketY)) + alt * 30;
+    drawGround(groundOff);
+    for (const s of f.falling) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a); drawStage(0, 23, 30, 46, s.i, s.first, 0); ctx.restore(); }
+    drawParts();
+    if (!f.exploded) {
+      const burning = f.phase === 'stage' || f.phase === 'ignite';
+      drawRocket(W / 2, f.rocketY, f.total, f.left > 0 ? f.left : 0, side, state.t, burning, f.phase === 'ignite' ? 0.6 : 1);
+      if (f.left <= 0) { drawCapsule(W / 2, f.rocketY, 30, side); }
+    }
+    if (f.phase === 'stage') drawRing(W / 2 + 120, f.rocketY - 60, 54, f.ring, f.ringP);
+    altitudeBar(alt, f.dest);
+    hudTop(alt, Math.max(save.best, alt), f.dest);
+    // stage pips
+    for (let i = 0; i < f.total; i++) {
+      const g = f.grades[i]; const x = W / 2 - (f.total - 1) * 13 + i * 26;
+      ctx.fillStyle = g ? GRADE[g].color : (i === f.idx ? '#FFFFFF' : 'rgba(255,255,255,0.25)');
+      rr(x - 9, 170, 18, 8, 4); ctx.fill();
+    }
+    drawFloats();
+    if (f.phase === 'ignite') text('ATEŞLEME', W / 2, H * 0.4, 30, C.cta, 'center', 900, 'rgba(10,6,30,0.8)');
+    if (f.phase === 'stage' && f.idx === 0 && !save.seenIntro) bubble('Halka yeşile gelince dokun!', H * 0.36);
+    if (f.phase === 'arrive') arrivePanel(f);
+    if (f.phase === 'boom') { panel(H * 0.36, 150); text('ROKET PATLADI', W / 2, H * 0.36 + 40, 30, C.late, 'center', 900); wrap(f.msg, W / 2, H * 0.36 + 86, 17, C.text, 420); if (!f.boosterLost) text('Ama itici hâlâ düşüyor...', W / 2, H * 0.36 + 128, 15, C.cta); }
+  } else {
+    drawLanding(f);
+  }
+  ctx.restore();
+  if (f.phase === 'summary') summaryPanel(f);
+}
+function panel(y, h, col = 'rgba(18,13,42,0.92)') { ctx.fillStyle = col; rr(30, y, W - 60, h, 22); ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 2; rr(30, y, W - 60, h, 22); ctx.stroke(); }
+function wrap(s, x, y, size, col, maxW) {
+  ctx.font = `700 ${size}px ${FONT}`;
+  const words = s.split(' '); const lines = []; let line = '';
+  for (const w of words) { const t2 = line ? line + ' ' + w : w; if (ctx.measureText(t2).width > maxW && line) { lines.push(line); line = w; } else line = t2; }
+  if (line) lines.push(line);
+  lines.forEach((l, i) => text(l, x, y + i * size * 1.3, size, col, 'center', 700));
+  return lines.length;
+}
+function bubble(s, y) {
+  ctx.fillStyle = 'rgba(14,42,74,0.95)'; rr(40, y - 30, W - 80, 60, 18); ctx.fill();
+  ctx.strokeStyle = C.moonAcc; ctx.lineWidth = 2; rr(40, y - 30, W - 80, 60, 18); ctx.stroke();
+  drawPusula(72, y, 18); wrap(s, W / 2 + 22, y, 17, '#FFFFFF', W - 170);
+}
+function arrivePanel(f) {
+  const a = f.arrive; const y = H * 0.33;
+  panel(y, a.founded ? 230 : 190);
+  if (a.ok) {
+    const d = DESTS[a.dest];
+    text(a.partial ? `${DESTS[f.dest].short} için ${fmt(a.short)} km eksik` : 'HEDEFE ULAŞILDI', W / 2, y + 34, a.partial ? 18 : 26, a.partial ? C.early : C.perfect, 'center', 900);
+    text(`${d.name}: teslimat`, W / 2, y + 70, 22, '#FFFFFF', 'center', 900);
+    drawPerson(W / 2 - 110, y + 120, 1.6, side2col(d.id)); text(`${f.cargo.p} kolonist`, W / 2 - 86, y + 110, 18, C.text, 'left', 800);
+    drawCrate(W / 2 + 40, y + 120, 1.6); text(`${f.cargo.c} malzeme`, W / 2 + 62, y + 110, 18, C.text, 'left', 800);
+    drawCoin(W / 2 - 30, y + 156, 12); text(`+${fmt(a.pay)}`, W / 2 - 12, y + 157, 24, C.coin, 'left', 900);
+    if (a.founded) text(`${a.founded} KURULDU!`, W / 2, y + 198, 26, C.cta, 'center', 900);
+  } else {
+    text('HEDEFE YETMEDİ', W / 2, y + 40, 28, C.late, 'center', 900);
+    text(`${DESTS[0].short} için ${fmt(a.short)} km eksik`, W / 2, y + 82, 18, C.text);
+    text('Yük Liman\'a geri döndü, yakıt yandı.', W / 2, y + 116, 16, C.dim);
+    text('Kademe ve Motor güçlendir!', W / 2, y + 150, 18, C.cta);
+  }
+}
+function side2col(id) { return id === 'mars' ? C.marsSurf : id === 'moon' ? C.moonAcc : C.accent; }
+function drawLanding(f) {
+  const L = f.landing; const padY = H - 150;
+  // low dusk sky over Liman, sea on the sides of the pad
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1A1238'); g.addColorStop(0.7, '#4A2E86'); g.addColorStop(1, '#7A4AA0');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawStars(0, 0.35);
+  for (const b of CITY) { ctx.fillStyle = 'rgba(35,27,77,0.8)'; ctx.fillRect(b.x, padY - 30 - b.h * 0.6, b.w, b.h * 0.6 + 40); }
+  ctx.fillStyle = '#1E3A6E'; ctx.fillRect(0, padY + 10, W, H - padY);
+  ctx.strokeStyle = 'rgba(95,212,255,0.25)'; ctx.lineWidth = 2;
+  for (let k = 0; k < 6; k++) { const yy = padY + 30 + k * 22; ctx.beginPath(); ctx.moveTo(((k * 53 + state.t * 20) % 80) - 80, yy); for (let x = 0; x < W + 80; x += 40) ctx.lineTo(x + ((k * 53 + state.t * 20) % 80) - 60, yy + (x / 40 % 2 ? 3 : -3)); ctx.stroke(); }
+  // the landing barge
+  ctx.fillStyle = '#2A2450'; rr(L.padX - 110, padY + 4, 220, 30, 8); ctx.fill();
+  drawPad(L.padX, padY, tune.padHalfWidth * 2, state.t, f.phase === 'land' && padY - L.y < 200);
+  drawParts();
+  const crashed = L.done === 'crash';
+  if (!crashed) drawBooster(L.x, L.y, L.ang, L.legs, L.burning, state.t, false);
+  else { ctx.save(); ctx.translate(L.x, padY); ctx.rotate(1.2 * Math.sign(L.touch.off || 1)); drawStage(0, 0, 30, 60, 0, true, 0); ctx.restore(); }
+  drawFloats();
+  // landing HUD: height, speed vs safe, lean, fuel, wind
+  const safe = tune.safeSpeed + tune.legsPerLevel * save.lv.legs;
+  const height = Math.max(0, padY - L.y);
+  text(`${fmt(height / 2)} m`, W / 2, 70, 54, '#FFFFFF', 'center', 900, 'rgba(10,6,30,0.8)');
+  text('İTİCİ DÖNÜŞÜ', W / 2, 112, 16, C.dim, 'center', 800);
+  // speed gauge on the right
+  const gx = W - 44, gy0 = 200, gy1 = 520, vmax = safe * 2.2;
+  ctx.fillStyle = 'rgba(20,14,50,0.75)'; rr(gx - 12, gy0, 24, gy1 - gy0, 12); ctx.fill();
+  const ys = gy1 - (gy1 - gy0) * clamp(safe / vmax, 0, 1);
+  ctx.fillStyle = 'rgba(78,224,122,0.35)'; rr(gx - 12, ys, 24, gy1 - ys, 12); ctx.fill();
+  const yv = gy1 - (gy1 - gy0) * clamp(Math.max(0, L.vy) / vmax, 0, 1);
+  const fast = L.vy > safe;
+  ctx.fillStyle = fast ? C.late : C.perfect; rr(gx - 18, yv - 5, 36, 10, 5); ctx.fill();
+  text('HIZ', gx, gy0 - 16, 13, C.dim, 'center', 800);
+  text(`${Math.round(Math.max(0, L.vy) / 2)}`, gx, gy1 + 20, 18, fast ? C.late : C.perfect, 'center', 900);
+  // fuel on the left
+  const fx = 44;
+  ctx.fillStyle = 'rgba(20,14,50,0.75)'; rr(fx - 12, gy0, 24, gy1 - gy0, 12); ctx.fill();
+  const fy = gy1 - (gy1 - gy0) * (L.fuel / L.maxFuel);
+  ctx.fillStyle = L.fuel / L.maxFuel < 0.25 ? C.early : C.cta; rr(fx - 12, fy, 24, gy1 - fy, 12); ctx.fill();
+  text('YAKIT', fx, gy0 - 16, 13, C.dim, 'center', 800);
+  // lean
+  const angDeg = L.ang * 180 / Math.PI;
+  ctx.save(); ctx.translate(W / 2, 160); ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, 26, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); ctx.rotate(L.ang);
+  ctx.strokeStyle = Math.abs(angDeg) > tune.safeAngle ? C.late : C.perfect; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(0, -30); ctx.stroke(); ctx.restore();
+  // wind
+  const gust = L.windDir * (0.55 + 0.45 * Math.sin(L.t * 0.9 + L.windPhase));
+  ctx.fillStyle = 'rgba(26,21,56,0.85)'; rr(14, 96, 120, 40, 12); ctx.fill();
+  text('RÜZGÂR', 26, 116, 13, C.dim, 'left', 800);
+  drawArrow(104 + gust * 8, 116, L.windDir, 0.55 + Math.abs(gust) * 0.5, '#9FC2FF');
+  // touch pads
+  if (f.phase === 'land') {
+    for (const [x, dir] of [[64, -1], [W - 64, 1]]) {
+      ctx.fillStyle = 'rgba(26,21,56,0.7)'; ctx.beginPath(); ctx.arc(x, H - 90, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(169,163,204,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, H - 90, 44, 0, Math.PI * 2); ctx.stroke();
+      drawArrow(x, H - 90, dir, 1.2, C.text);
+    }
+    if (L.t < 3.5 && save.landings < 2) text('Basılı tut = motor  ·  oklar = yön', W / 2, H - 90, 17, C.text, 'center', 800, 'rgba(10,6,30,0.8)');
+  }
+  if (f.phase === 'landIntro') {
+    panel(H * 0.36, 130);
+    text('İTİCİYİ İNDİR!', W / 2, H * 0.36 + 40, 32, C.cta, 'center', 900);
+    text('Yavaş, dik ve X\'in üstüne.', W / 2, H * 0.36 + 82, 18, C.text);
+  }
+  if (f.phase === 'landed') {
+    const ok = L.done === 'ok';
+    panel(H * 0.36, 150);
+    text(ok ? (L.perfect ? 'KUSURSUZ İNİŞ' : 'SAĞLAM İNİŞ') : `İTİCİ PATLADI · ${L.reason}`, W / 2, H * 0.36 + 40, ok ? 30 : 24, ok ? C.perfect : C.late, 'center', 900);
+    wrap(f.msg, W / 2, H * 0.36 + 88, 17, C.text, 420);
+  }
+}
+function summaryPanel(f) {
+  ctx.fillStyle = 'rgba(7,5,26,0.6)'; ctx.fillRect(0, 0, W, H);
+  const y = 220, h = 150 + f.rows.length * 40;
+  panel(y, h);
+  text('SEFER RAPORU', W / 2, y + 36, 26, '#FFFFFF', 'center', 900);
+  f.rows.forEach((r, i) => {
+    const yy = y + 84 + i * 40;
+    text(r[0], 60, yy, 18, C.text, 'left', 700);
+    if (r[1] !== 0) text(`${r[1] > 0 ? '+' : ''}${fmt(r[1])}`, W - 60, yy, 20, r[1] > 0 ? C.coin : C.late, 'right', 900);
+    else if (r[0].startsWith('Yakıt')) text(`-${fmt(f.fee)}`, W - 60, yy, 20, C.dim, 'right', 900);
+  });
+  const yy = y + 84 + f.rows.length * 40;
+  ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(60, yy - 14); ctx.lineTo(W - 60, yy - 14); ctx.stroke();
+  text('Net', 60, yy + 12, 20, '#FFFFFF', 'left', 900);
+  drawCoin(W - 150, yy + 12, 11);
+  text(`${f.net >= 0 ? '+' : ''}${fmt(f.net)}`, W - 60, yy + 12, 24, f.net >= 0 ? C.coin : C.late, 'right', 900);
+  if (f.newBest) text('YENİ REKOR İRTİFA!', W / 2, y + h - 28, 20, C.cta, 'center', 900);
+  if (f.pt > 0.6) text('Devam için dokun', W / 2, y + h + 40, 18, C.dim, 'center', 800);
+}
+
+// ---- Hangar ----------------------------------------------------------------------------
+function drawHangar() {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120D2A'); g.addColorStop(1, '#2A1F5A');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawStars(state.t * 6, 0.5);
+  buttons = [];
+  // top bar
+  ctx.fillStyle = 'rgba(26,21,56,0.9)'; rr(14, 16, 200, 56, 16); ctx.fill();
+  text('KAPTAN', 30, 34, 13, C.dim, 'left', 800);
+  text(`${save.flights} sefer · ${save.landings} iniş`, 30, 55, 16, '#FFFFFF', 'left', 800);
+  ctx.fillStyle = 'rgba(26,21,56,0.9)'; rr(W - 170, 16, 156, 48, 24); ctx.fill();
+  drawCoin(W - 146, 40, 13); text(fmt(save.coins), W - 28, 41, 24, '#FFFFFF', 'right', 900);
+  text(`EN İYİ İRTİFA ${fmt(save.best)} km`, W - 18, 84, 13, C.dim, 'right', 800);
+  // rocket preview
+  const n = stageCount();
+  ctx.save(); ctx.translate(96, 380); ctx.scale(0.9, 0.9);
+  drawPad(0, 4, 100, state.t, false);
+  drawRocket(0, 0, n, n, DESTS[save.dest].id, state.t, false, 0);
+  ctx.restore();
+  text(`${n} kademe`, 96, 412, 15, C.dim, 'center', 800);
+  // destinations
+  text('HEDEF', 190, 110, 14, C.dim, 'left', 900);
+  DESTS.forEach((d, i) => {
+    const x = 190, y = 124 + i * 92, w = W - 190 - 16, h = 82, sel = save.dest === i;
+    const reach = save.best >= d.alt();
+    button('dest' + i, x, y, w, h, '', { color: sel ? '#2E2668' : C.panel, outline: sel ? C.cta : null, r: 16 });
+    if (d.id === 'station') drawStation(x + 40, y + 41, 0.38, state.t); else drawPlanet(x + 40, y + 41, 24, d.id, state.t);
+    text(d.name, x + 76, y + 24, 20, '#FFFFFF', 'left', 900);
+    text(`${fmt(d.alt())} km gerekir · ödeme x${d.mult()}`, x + 76, y + 48, 13, reach ? C.perfect : C.dim, 'left', 800);
+    let note = 'Eğitim ve kolay coin';
+    if (d.id === 'moon') note = save.moonDone ? 'Ay Üssü kuruldu' : `Üs: ${save.moon.p}/${tune.moonBasePeople} kişi · ${save.moon.c}/${tune.moonBaseCrates} malzeme`;
+    if (d.id === 'mars') note = save.marsDone ? 'Mars Üssü kuruldu' : `Üs: ${save.mars.p}/${tune.marsBasePeople} kişi · ${save.mars.c}/${tune.marsBaseCrates} malzeme`;
+    text(note, x + 76, y + 68, 13, d.id === 'moon' && save.moonDone || d.id === 'mars' && save.marsDone ? C.cta : C.dim, 'left', 700);
+    if (d.id !== 'station') {
+      const col = d.id === 'moon' ? save.moon : save.mars, need = d.id === 'moon' ? [tune.moonBasePeople, tune.moonBaseCrates] : [tune.marsBasePeople, tune.marsBaseCrates];
+      const k = (col.p / need[0] + col.c / need[1]) / 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(x + w - 70, y + 16, 56, 8, 4); ctx.fill();
+      ctx.fillStyle = side2col(d.id); rr(x + w - 70, y + 16, 56 * k, 8, 4); ctx.fill();
+    }
+    if (!reach && i > 0) drawLock(x + w - 26, y + 52, 0.8);
+  });
+  // cargo line
+  const cap = cargoCap();
+  ctx.fillStyle = 'rgba(26,21,56,0.9)'; rr(16, 430, W - 32, 50, 14); ctx.fill();
+  text('YÜK', 32, 455, 13, C.dim, 'left', 900);
+  drawPerson(92, 466, 1.3, side2col(DESTS[save.dest].id)); text(`${cap.p} kolonist`, 106, 456, 17, '#FFFFFF', 'left', 800);
+  drawCrate(240, 467, 1.3); text(`${cap.c} malzeme`, 256, 456, 17, '#FFFFFF', 'left', 800);
+  const payPrev = Math.round((cap.p + cap.c) * tune.pricePerUnit * DESTS[save.dest].mult());
+  drawCoin(W - 108, 455, 10); text(`+${fmt(payPrev)}`, W - 32, 456, 18, C.coin, 'right', 900);
+  // upgrades
+  text('GÜÇLENDİR', 20, 504, 14, C.dim, 'left', 900);
+  UPGRADES.forEach((u, i) => {
+    const y = 518 + i * 62, lv = save.lv[u.id], cost = upgradeCost(lv), maxed = lv >= MAXLV, can = !maxed && save.coins >= cost;
+    ctx.fillStyle = C.panel; rr(16, y, W - 32, 54, 14); ctx.fill();
+    upgradeIcon(u.id, 46, y + 27);
+    text(u.name, 76, y + 18, 18, '#FFFFFF', 'left', 900);
+    text(u.desc, 76, y + 38, 13, C.dim, 'left', 700);
+    ctx.font = `900 18px ${FONT}`; const nx = 76 + ctx.measureText(u.name).width + 12;
+    for (let k = 0; k < MAXLV; k++) { ctx.fillStyle = k < lv ? C.cta : 'rgba(255,255,255,0.15)'; rr(nx + k * 16, y + 14, 12, 8, 3); ctx.fill(); }
+    button('up' + i, W - 126, y + 8, 100, 38, maxed ? 'TAM' : '', { color: can ? '#3E8E55' : null, disabled: !can && !maxed, r: 12, size: 16 });
+    if (!maxed) { drawCoin(W - 106, y + 27, 9); text(fmt(cost), W - 36, y + 28, 17, can ? '#FFFFFF' : '#8C929C', 'right', 900); }
+  });
+  // PUSULA tip and launch
+  bubble(pusulaTip(), 852 - 0);
+  const fee = save.coins < tune.freeLaunchBelow ? 0 : tune.fuelFee;
+  button('launch', 40, 892, W - 80, 58, '', { color: C.cta, r: 29 });
+  text('FIRLAT', W / 2 - 30, 922, 30, C.ctaInk, 'center', 900);
+  text(fee ? `yakıt ${fee}` : 'bedava', W / 2 + 70, 923, 15, C.ctaInk, 'center', 800);
+  drawFloats();
+}
+function upgradeIcon(id, x, y) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = '#2E2668'; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+  if (id === 'motor') { ctx.fillStyle = '#B9C0CE'; ctx.beginPath(); ctx.moveTo(-8, -10); ctx.lineTo(8, -10); ctx.lineTo(11, 4); ctx.lineTo(-11, 4); ctx.fill(); flame(0, 4, 14, 14, state.t, 1); }
+  if (id === 'stage') { for (let k = 0; k < 3; k++) { ctx.fillStyle = k % 2 ? C.stripe : C.hull; rr(-7, 6 - k * 9, 14, 8, 2); ctx.fill(); } ctx.fillStyle = C.accent; ctx.beginPath(); ctx.moveTo(-7, -21); ctx.lineTo(7, -21); ctx.lineTo(0, -29 + 12); ctx.fill(); }
+  if (id === 'tank') { ctx.fillStyle = C.cta; rr(-9, -12, 18, 24, 6); ctx.fill(); ctx.fillStyle = '#7A4F05'; ctx.fillRect(-9, -2, 18, 3); ctx.fillStyle = '#FFF0B0'; rr(-5, -9, 4, 6, 2); ctx.fill(); }
+  if (id === 'legs') { ctx.fillStyle = C.hull; rr(-5, -14, 10, 18, 3); ctx.fill(); ctx.strokeStyle = C.hull; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-12, 12); ctx.moveTo(4, 0); ctx.lineTo(12, 12); ctx.stroke(); ctx.lineCap = 'butt'; }
+  if (id === 'cargo') { drawCrate(-4, 10, 1.1); drawCrate(6, 0, 0.9); }
+  ctx.restore();
+}
+function updateHangar(dt) {
+  const b = tapButton();
+  let act = b ? b.id : null;
+  if (pressed('ArrowLeft') || pressed('ArrowUp')) act = 'dest' + Math.max(0, save.dest - 1);
+  if (pressed('ArrowRight') || pressed('ArrowDown')) act = 'dest' + Math.min(2, save.dest + 1);
+  for (let i = 0; i < 5; i++) if (pressed('Digit' + (i + 1))) act = 'up' + i;
+  if (pressed('Space') || pressed('Enter')) act = 'launch';
+  if (!act) return;
+  if (act.startsWith('dest')) { save.dest = Number(act.slice(4)); sfx.click(); writeSave(); }
+  else if (act.startsWith('up')) {
+    const u = UPGRADES[Number(act.slice(2))], lv = save.lv[u.id], cost = upgradeCost(lv);
+    if (lv < MAXLV && save.coins >= cost) {
+      save.coins -= cost; save.lv[u.id]++; sfx.coin(); writeSave();
+      floatText(`${u.name} Sv ${save.lv[u.id]}!`, W / 2, 500, C.cta, 30);
+      events.push({ type: 'upgrade', id: u.id, lv: save.lv[u.id] });
+    } else sfx.deny();
+  } else if (act === 'launch') { sfx.click(); newFlight(); scene = 'play'; }
+}
+
+// ---- Scene table -----------------------------------------------------------------------
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      clear('#120D2A');
+      text('CLASH OF COLONY · figürler', W / 2, 30, 20, '#FFFFFF');
+      const cells = [
+        ['Roket (3 kademe)', (x, y) => drawRocket(x, y, 3, 3, 'station', state.t, true, 1)],
+        ['Roket (6 kademe)', (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.62, 0.62); drawRocket(0, 0, 6, 6, 'mars', state.t, false, 1); ctx.restore(); }],
+        ['İtici (bacaklar açık)', (x, y) => drawBooster(x, y, 0, 1, true, state.t, false)],
+        ['Ay kapsülü', (x, y) => drawCapsule(x, y - 30, 40, 'moon')],
+        ['Mars kapsülü', (x, y) => drawCapsule(x, y - 30, 40, 'mars')],
+        ['Yörünge İstasyonu', (x, y) => drawStation(x, y - 60, 0.7, state.t)],
+        ['Ay', (x, y) => drawPlanet(x, y - 60, 50, 'moon', state.t)],
+        ['Mars', (x, y) => drawPlanet(x, y - 60, 50, 'mars', state.t)],
+        ['Dünya', (x, y) => drawPlanet(x, y - 60, 40, 'earth', state.t)],
+        ['İniş pisti', (x, y) => drawPad(x, y - 40, 110, state.t, true)],
+        ['Kolonist ve malzeme', (x, y) => { drawPerson(x - 20, y - 40, 2.4, C.moonAcc); drawCrate(x + 24, y - 36, 2.2); }],
+        ['PUSULA', (x, y) => drawPusula(x, y - 60, 34)],
+      ];
+      cells.forEach(([name, fn], i) => {
+        const x = 95 + (i % 3) * 175, y = 220 + Math.floor(i / 3) * 210;
+        fn(x, y); text(name, x, y + 40, 15, C.text, 'center', 800);
+      });
+    },
+  },
+  title: {
+    update(dt) {
+      state.t += dt;
+      if (pressed('Enter') || pressed('Space') || pointer.tap) {
+        if (!save.seenIntro) { newFlight(); scene = 'play'; } else scene = 'hangar';
+        sfx.click();
+      }
+      if (pressed('KeyR') && pressed('ShiftLeft')) { save = freshSave(); writeSave(); }
+    },
+    draw() {
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#08061A'); g.addColorStop(0.6, '#1A1238'); g.addColorStop(1, '#3B2A78');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      drawStars(state.t * 10, 0.9);
+      drawPlanet(W * 0.8, 210, 46, 'mars', state.t); drawPlanet(W * 0.18, 150, 30, 'moon', state.t);
+      drawGround(0);
+      drawRocket(W / 2, H - 150, 3, 3, 'station', state.t, false, 0);
+      text('CLASH', W / 2, 300, 72, '#FFFFFF', 'center', 900, '#2A1F5A');
+      text('OF COLONY', W / 2, 364, 44, C.cta, 'center', 900, '#2A1F5A');
+      text('Fırlat · İndir · Taşı', W / 2, 410, 20, C.dim, 'center', 800);
+      CONTROLS.forEach((c, i) => text(c, W / 2, 452 + i * 26, 16, C.text, 'center', 700, 'rgba(10,6,30,0.7)'));
+      const pulse = 0.85 + 0.15 * Math.sin(state.t * 4);
+      ctx.save(); ctx.translate(W / 2, 560); ctx.scale(pulse, pulse);
+      ctx.fillStyle = C.cta; rr(-130, -30, 260, 60, 30); ctx.fill();
+      text(save.seenIntro ? 'HANGARA GİT' : 'FIRLAT', 0, 1, 28, C.ctaInk, 'center', 900); ctx.restore();
+      text('Dokun ya da Enter', W / 2, 606, 14, C.dim, 'center', 700, 'rgba(10,6,30,0.7)');
+    },
+  },
+  hangar: {
+    update(dt) {
+      state.t += dt;
+      if (pressed('Escape')) { scene = 'title'; return; }
+      updateHangar(dt); updateFloats(dt);
+      if (save.marsDone && !save.winShown) { save.winShown = true; writeSave(); scene = 'results'; }
+    },
+    draw() { drawHangar(); },
+  },
+  play: {
+    update(dt) {
+      if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; engine(0); return; }
+      state.t += dt;
+      updateFlight(dt);
+      updateParts(dt); updateFloats(dt);
+    },
+    draw() { drawFlight(); },
+  },
+  pause: {
+    update() { if (pressed('KeyP') || pressed('Escape') || pointer.tap) scene = 'play'; },
+    draw() { scenes.play.draw(); ctx.fillStyle = 'rgba(7,5,26,0.6)'; ctx.fillRect(0, 0, W, H); text('DURAKLATILDI', W / 2, H / 2, 40, '#FFFFFF', 'center', 900); text('P ya da dokun: devam', W / 2, H / 2 + 46, 18, C.dim); },
+  },
+  results: {
+    update(dt) {
+      state.t += dt;
+      if (pressed('Enter') || pressed('Space') || pointer.tap) scene = 'hangar';
+      if (pressed('KeyR')) { save = freshSave(); writeSave(); scene = 'title'; }
+    },
+    draw() {
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1B0806'); g.addColorStop(1, '#8E2F1C');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      drawStars(state.t * 5, 0.6);
+      drawPlanet(W / 2, 300, 130, 'mars', state.t);
+      drawPlanet(W * 0.18, 120, 34, 'moon', state.t);
+      text('İKİ KOLONİ KURULDU!', W / 2, 500, 34, '#FFFFFF', 'center', 900, '#2A0F0A');
+      text('Ay Üssü ve Mars Üssü ayakta.', W / 2, 545, 20, C.marsSec);
+      text(`${save.flights} sefer · ${save.landings} sağlam iniş · rekor ${fmt(save.best)} km`, W / 2, 590, 17, C.text);
+      text('PUSULA: "Kervansaray yaklaşıyor. Ama o başka bir demo."', W / 2, 640, 15, C.marsSec);
+      text('Dokun: hangara dön · R: yeni oyun', W / 2, 720, 18, C.text, 'center', 800);
+    },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  scenes[scene].update(STEP); hit.clear(); pointer.tap = null;
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+function drawFrame() {
+  scenes[scene].draw();
+  // mute toggle (top-left corner, drawn speaker)
+  if (scene === 'title' || scene === 'hangar') {
+    ctx.fillStyle = muted ? C.dim : C.text; ctx.fillRect(W / 2 - 14, 22, 8, 10); ctx.beginPath(); ctx.moveTo(W / 2 - 6, 22); ctx.lineTo(W / 2 + 4, 14); ctx.lineTo(W / 2 + 4, 40); ctx.lineTo(W / 2 - 6, 32); ctx.fill();
+    if (muted) { ctx.strokeStyle = C.late; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W / 2 - 16, 14); ctx.lineTo(W / 2 + 10, 40); ctx.stroke(); }
+  }
+}
+canvas.addEventListener('pointerdown', e => { // the speaker toggles sound on menus
+  if (scene !== 'title' && scene !== 'hangar') return;
+  const p = toLogical(e);
+  if (Math.abs(p.x - W / 2) < 24 && p.y < 50) { setMuted(!muted); pointer.tap = null; }
+});
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && scene === 'play') { scene = 'pause'; engine(0); } });
+
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+reset();
+scene = params.get('scene') || 'title';
+if (scene === 'hangar' && params.has('coins')) save.coins = Number(params.get('coins'));
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>
