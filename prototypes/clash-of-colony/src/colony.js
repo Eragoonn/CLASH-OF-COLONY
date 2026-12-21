@@ -140,7 +140,7 @@ function makeColony(side) {
 }
 // Hareketsiz parçaları malzemeye göre tek ağda birleştirir: telefonda çizim sayısı düşük kalır.
 function bake(g) {
-  const u = g.userData, live = new Set([u.spin && u.spin[0], u.lift && u.lift[0], u.orbit, ...(u.fill || []).map(f => f[0])]), by = new Map(), out = [];
+  const u = g.userData, live = new Set([u.spin && u.spin[0], u.lift && u.lift[0], u.orbit, u.lamp, ...(u.fill || []).map(f => f[0])]), by = new Map(), out = [];
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert();
   (function walk(o) { for (const c of o.children) { if (live.has(c)) { if (o === g) out.push(c); continue; } if (c.isMesh) { const k = c.material.uuid + c.castShadow; if (!by.has(k)) by.set(k, []); by.get(k).push(c); } walk(c); } })(g);
   const keep = [...live].filter(Boolean); for (const list of by.values()) {

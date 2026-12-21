@@ -1,4 +1,4 @@
-# CLASH OF COLONY demo v0.5
+# CLASH OF COLONY demo v0.5.1
 
 Eragon'un **Kademe Kaptanı v3** demosunun (`prototypes/kademe-kaptani-v3/`) üzerine kurulu, tek dosyalık oyun.
 `index.html` internetsiz açılır. v0.4 git geçmişinde duruyor.
@@ -19,6 +19,14 @@ Haftada bir isteğe bağlı yağma (Kervansaray) ve hikayeyi sırayla açan 9 g�
 - Roket patlar ya da hız yetmezse yük ve yakıt gider. Satın alınan roket patlarsa stoktan düşer.
 - İtici iki yönde de sağlam inmeli. Satın alınan itici 5 sefer dayanır, sonra yenilenir ya da satılır.
 - Serçe roket ve Temel itici kalıcıdır. Coin bitse de Serçe uçar, oyuncu tıkanmaz.
+
+## v0.5.1 (Eragon'un ilk geri bildirimi)
+
+- Ayrılan kademe artık görünür: cıvata patlaması, gaz iticileri, üst motorun alevi, takla ve düşüş, duman izi. Kamera
+  kademeyi kısa süre izler. Eskiden ayrılan parça görünmez kopyalanıyordu, bu yüzden aniden yok oluyordu.
+  Ayarlar `src/models.js` içinde `SEP`.
+- Kapsül yeniden modellendi: servis bölümü, camlı kabin, kavisli burun. Üç roketin başlığı farklı (`RLOOK.*.cap`).
+- Kademe araları koyu etekle kapandı, itici iniş ekranında da aynı kuyruk kanatlarını taşıyor.
 
 ## Derleme ve test
 
