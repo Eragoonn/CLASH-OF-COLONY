@@ -1,5 +1,11 @@
 # Game Brief: CLASH OF COLONY — Fırlat, İndir, Taşı
 
+> **Güncelleme (21 Ara 2026, demo v0.4):** Eragon 2D v0.3 demosunu beğenmedi; kendi 3B **Kademe Kaptanı v3** demosunun
+> çok daha kaliteli olduğunu ve oyunun ruhunu daha iyi yansıttığını söyledi. Demo artık onun üzerine kuruluyor
+> (`prototypes/kademe-kaptani-v3/` orijinal, `prototypes/clash-of-colony/` v0.4). Aşağıdaki 2D görünüm, basılı tutarak
+> iniş ve 3 kademe tarifleri v0.3'e aitti; geçerli olan orijinalin 3B toon görünümü, 7 kademeli halka ve üç iniş yanışıdır.
+> Hangar, rota (İstasyon/Ay/Mars), kargo, koloni ve yükseltme katmanı için `prototypes/clash-of-colony/README.md`.
+
 ## In your words
 "ikinci oyun fikrim ise sana en başından anlattığım oyun fikri. kolonileşme roket yükseltme vs. ilk iş olarak spave frontier gibi roketini en yükseğe yükselttip geri indirmek. roket güçlendirme levelleri olsun oyuncu roketi güçlendirebilsin. roketin amacı farklı gezegenlere insan ve malzeme taşımak. bunun kaliteli bir demosunu yaptır."
 
