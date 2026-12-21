@@ -1,17 +1,17 @@
-# CLASH OF COLONY demo v0.5.1
+# CLASH OF COLONY demo v0.6
 
 Eragon'un **Kademe Kaptanı v3** demosunun (`prototypes/kademe-kaptani-v3/`) üzerine kurulu, tek dosyalık oyun.
-`index.html` internetsiz açılır. v0.4 git geçmişinde duruyor.
+`index.html` internetsiz açılır. Eski sürümler git geçmişinde duruyor.
 
 ## Döngü
 
 1. **Rota seç:** Ay (Lunait) ya da Mars (Marsiyum). Uçuş iki tarafta birebir aynıdır.
 2. **İkmal getir:** Liman'dan kolonist ve malzeme taşı.
-3. **Kur:** kubbe, maden kuyusu, depo, sera, kalkan (5'er seviye, 3B olarak büyür).
+3. **Kur:** 8 bina, 5'er seviye, her seviye 3B olarak büyür. Komuta Merkezi diğer binaların tavanıdır.
 4. **Maden sat:** koloniden Dünya'ya fırlat. 1 birim = 10 coin.
 5. **Güçlen:** 5 güçlendirme, 3 roket, 3 itici. Daha ağır yük taşı, başa dön.
 
-Haftada bir isteğe bağlı yağma (Kervansaray) ve hikayeyi sırayla açan 9 görev var.
+Yanında: haftada 3 isteğe bağlı yağma, ittifakla kurulan yörünge istasyonu, Ay-Mars haftası, mağaza ve 14 görev.
 
 ## Kurallar
 
@@ -20,13 +20,22 @@ Haftada bir isteğe bağlı yağma (Kervansaray) ve hikayeyi sırayla açan 9 g�
 - İtici iki yönde de sağlam inmeli. Satın alınan itici 5 sefer dayanır, sonra yenilenir ya da satılır.
 - Serçe roket ve Temel itici kalıcıdır. Coin bitse de Serçe uçar, oyuncu tıkanmaz.
 
-## v0.5.1 (Eragon'un ilk geri bildirimi)
+## v0.6: şehir, yağma, ittifak, mağaza
 
-- Ayrılan kademe artık görünür: cıvata patlaması, gaz iticileri, üst motorun alevi, takla ve düşüş, duman izi. Kamera
-  kademeyi kısa süre izler. Eskiden ayrılan parça görünmez kopyalanıyordu, bu yüzden aniden yok oluyordu.
-  Ayarlar `src/models.js` içinde `SEP`.
-- Kapsül yeniden modellendi: servis bölümü, camlı kabin, kavisli burun. Üç roketin başlığı farklı (`RLOOK.*.cap`).
-- Kademe araları koyu etekle kapandı, itici iniş ekranında da aynı kuyruk kanatlarını taşıyor.
+- **İnşaat vardiyayla ilerler**, gerçek saatle değil: roket varınca 1, itici sağlam inince 1 vardiya biter.
+- **Yağma:** 3 hedef kartı, seçilen koloni 3B görünür, casus dron, artan ganimet, geri çekilme. İlk dalıştan sonra sana da
+  üç akın gelir (4 dakika, 14 saat, 40 saat). Kasadaki maden çalınamaz. Yağmalanan 8 saat bedava kalkan ve tek intikam alır.
+  Katılmayana (Sessiz Sinyal) akın gelmez. Demoda hafta boyunca açıktır, tasarımdaki hafta sonu penceresi yoktur.
+- **İttifak:** üyeler inşaata yardım eder, malzeme taşındıkça istasyon 5 seviye büyür, herkese üretim verir.
+- **Mağaza:** elmas, kalkan (1, 3, 7 gün; bekleme 3, 7, 21 gün), 5 güçlendirici, 2 sandık, ek ekip, 3 boya, başlangıç paketi,
+  Kaptan Kartı. Rastgele sandık yok. **Gerçek ödeme yok:** `ACT.payOk` ürünü doğrudan verir. Gerçek sürümde bunun yerine
+  App Store / Google Play satın alması ve sunucuda fiş doğrulaması gelmeli; kayıt bugün tarayıcıda durduğu için değiştirilebilir.
+- Koloni fiziksel malzemelerle yeniden modellendi (`kit.js`, `land.js`, `colony.js`). Mağaza resimleri oyunun kendi 3B
+  modellerinden açılışta çekilir (`thumb.js`). Yavaş telefonda çözünürlük kendiliğinden düşer (`pace`).
+- v0.5 kayıtları kayıpsız taşınır.
+
+Denge botu (orta oyuncu): köy 5., kasaba 10., şehir 18., metropol 38. seferde. Bütün inşaatları elmasla bitiren bot metropole
+36. seferde vardı: elmas beklemeyi kısaltır, oyunu atlatmaz.
 
 ## Derleme ve test
 
@@ -42,13 +51,14 @@ node tests/sim-balance.js      # denge gözlemi: varış oranları, ilerleme hı
 |---|---|
 | `src/economy.js` | Fiyatlar, yük, bina, yağma, görev sayıları (denge ayarı burada) |
 | `src/logic.js` | Uçuş ve iniş fiziği (v3'ten) |
-| `src/scene.js`, `earth.js`, `space.js`, `models.js`, `colony.js` | 3B görünüm |
+| `src/scene.js`, `kit.js`, `land.js`, `colony.js`, `earth.js`, `space.js`, `models.js`, `thumb.js` | 3B görünüm |
 | `src/flight.js`, `cine.js`, `ui.js`, `main.js`, `sound.js` | Uçuş ekranı, sahneler, menüler, döngü, ses |
+| `src/social.js`, `shop.js` | Yağma ve ittifak ekranları, mağaza |
 
-Kayıt tarayıcıda `coc-koloni-v5` anahtarındadır. three.js r128 (MIT), Russo One ve Baloo 2 (OFL) dosyaya gömülüdür.
-Ekran görüntüleri: `production/qa/evidence/clash-of-colony-v0.5-*.png`.
+Kayıt tarayıcıda `coc-koloni-v6` anahtarındadır. three.js r128 (MIT), Russo One ve Baloo 2 (OFL) dosyaya gömülüdür.
+Ekran görüntüleri: `production/qa/evidence/clash-of-colony-v0.6-*.png`.
 
 ## Onay bekleyen varsayımlar
 
-Bütün fiyatlar ve seviyeler, bina listesi, yağma kuralları ve konuşan karakterler önerimdir. Demoda rakip koloniyi yapay
-zeka yönetir; çok oyunculu yoktur.
+Bütün fiyatlar ve seviyeler, bina listesi, yağma kuralları ve konuşan karakterler önerimdir. Mağaza fiyatları
+örnektir. Demoda rakip kolonileri ve ittifak üyelerini yapay zeka yönetir; çok oyunculu yoktur.

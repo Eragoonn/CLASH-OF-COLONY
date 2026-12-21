@@ -1,10 +1,10 @@
 // ---------- kayıt ve döngü ----------
-const SAVE = 'coc-koloni-v5';
+const SAVE = 'coc-koloni-v6';
 let G = null, mode = 'route', buildHold = null, saveT = 0;
 function save() { if (!G) return; G.last = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) {} }
-function load() { try { return Eco.revive(JSON.parse(localStorage.getItem(SAVE) || 'null')); } catch (e) { return null; } }
+function load() { try { return Eco.revive(JSON.parse(localStorage.getItem(SAVE) || localStorage.getItem('coc-koloni-v5') || 'null')); } catch (e) { return null; } }
 
-let last = performance.now(), paused = false;
+let last = performance.now(), paused = false, incT = 0;
 function update(dt, t) {
   if (game.dataset.mode !== mode) layout();
   if (G && mode !== 'route') { Eco.tick(G, dt); saveT += dt; if (saveT > 8 && mode === 'colony') { saveT = 0; save(); } }
@@ -20,22 +20,26 @@ function update(dt, t) {
     const thr = view === 'booster' ? (b.burn ? .45 * (b.thr || 1) + .2 : .03) : a.mode === 'burn' ? .55 + Math.min(.45, a.V * .03) : 0; Snd.engine(S.phase === 'play' ? thr : S.phase === 'ready' ? .06 : 0);
     if (S.phase === 'over') { overT += dt; if (overT > 1.8 && !S.fin) { finishFlight(); return; } }
   }
+  camH.userData.up = 0;
   if (mode === 'flight') { updateWorld(dt, t); updateFlightUI(dt); }
   else {
     ringT -= dt; updateFx(dt);
     if (mode === 'arrive') updateArrive(dt);
     if (mode === 'raid') { updateRaid(dt); drawRing(RD.ring); drawLoot(); }
+    if (mode === 'defend') updateDefend(dt);
     if (mode === 'colony') {
       hub.idle += dt; if (hub.idle > 4 && !sheetKind && !buildHold) { const w = -.32 + Math.sin(t * .11) * .3; hub.yaw += (w - hub.yaw) * Math.min(1, dt * .5); hub.pitch += (.43 - hub.pitch) * Math.min(1, dt * .4); }
       const f = sheetKind === 'build' ? sheetData : buildHold ? buildHold.k : null;
-      if (buildHold && (buildHold.t -= dt) <= 0) { buildHold = null; checkGoals(); }
-      hubCam(camH, G.side, dt, { focus: f, drop: sheetKind === 'build' ? .3 : 0 });
-      hubT -= dt; if (hubT <= 0) { hubT = .25; COLS[G.side].fill = G.ore / Eco.oreCap(G); COLS[G.side].pop = G.pop; drawHub(); }
+      if (buildHold && (buildHold.t -= dt) <= 0) { buildHold = null; if (!buildQ.length) checkGoals(); }
+      if (!buildHold && buildQ.length && !sheetKind && (hub.fk < .02 || buildQ.go)) { buildQ.go = true; const k = buildQ.shift(); raise(k); }
+      if ((incT += dt) > 3 && !sheetKind && !buildHold && !buildQ.length && $('talk').hidden) { incT = 0; if (checkIncoming(true)) return; }
+      if (sheetKind === 'raid') scoutCam(dt); else if (sheetKind === 'ally') stationCam(dt, .22); else hubCam(camH, G.side, dt, { focus: f, drop: sheetKind === 'build' ? .3 : .07 });
+      hubT -= dt; if (hubT <= 0) { hubT = .25; COLS[G.side].fill = G.ore / Eco.oreCap(G); COLS[G.side].pop = G.pop; COLS[G.side].shOn = Eco.shieldOn(G); drawHub(); }
       placeTags();
     }
-    $('cn').textContent = fmt(G ? G.coin : 0);
+    $('cn').textContent = short(G ? G.coin : 0);
   }
-  for (const s of ['moon', 'mars']) if (mode === 'route' || world === s) updateColony(COLS[s], dt);
+  for (const s of ['moon', 'mars']) if (mode === 'route' || world === s || sheetKind === 'raid') updateColony(COLS[s], dt);
 }
 function draw() {
   if (mode === 'flight') return renderFlight();
@@ -46,16 +50,24 @@ function draw() {
     R3.setScissorTest(false); return;
   }
   if (!fullView(camH)) return;
-  if (mode === 'arrive') renderScene(camH, arrive.m.dest, 0, 0); else if (mode === 'raid') renderScene(camH, world, CC.x, CC.z); else renderScene(camH, G.side, CC.x, CC.z);
+  if (mode === 'arrive') return arrive.m.dest === 'ally' ? renderStation() : renderScene(camH, arrive.m.dest, 0, 0);
+  if (mode === 'colony' && sheetKind === 'ally') return renderStation();
+  renderScene(camH, mode === 'raid' ? world : mode === 'colony' && sheetKind === 'raid' ? D().rival : G.side, CC.x, CC.z);
 }
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; if (paused) return; update(dt, now / 1000); draw(); }
+// yavaş telefonda çözünürlük kademeli düşer: önce akıcılık
+const perf = { n: 0, t: 0, lv: 0 };
+function pace(ms) {
+  if (ms > 250) { perf.n = perf.t = 0; return; } perf.n++; perf.t += ms; if (perf.t < 2500) return; const avg = perf.t / perf.n; perf.n = perf.t = 0;
+  if (avg > 27 && perf.lv < 2) { perf.lv++; R3.setPixelRatio(Math.min(window.devicePixelRatio || 1, [2, 1.5, 1.15][perf.lv])); if (perf.lv === 2) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
+}
+function frame(now) { requestAnimationFrame(frame); const ms = now - last, dt = Math.min(.05, ms / 1000); last = now; if (paused) return; pace(ms); update(dt, now / 1000); draw(); }
 function start(d) {
   try { Snd.on = localStorage.getItem('coc-ses') !== '0'; } catch (e) {} drawSnd();
   G = Eco.revive(d && d.G) || load(); $('load').hidden = true;
-  if (G) { if (G.last) Eco.tick(G, clamp((Date.now() - G.last) / 1000, 0, 8 * 3600)); toColony(); } else showRoute();
+  if (G) { if (G.last) Eco.tick(G, clamp((Date.now() - G.last) / 1000, 0, Eco.offline(G))); toColony(); if (!$('talk').hidden) incT = -5; else checkIncoming(false); } else showRoute();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); Snd.engine(0); } });
-window.game_ = { get calls() { return R3.info.render; }, get G() { return G; }, set G(v) { G = v; }, get S() { return S; }, get mode() { return mode; }, get RD() { return RD; }, Eco, Logic, toColony, openPrep, launch, update, draw, act, openBuild, openHangar, tap, raidTap, pause: v => { paused = v; }, startArrive, hub };
+window.game_ = { get calls() { return R3.info.render; }, get G() { return G; }, set G(v) { G = v; }, get S() { return S; }, get mode() { return mode; }, get RD() { return RD; }, Eco, Logic, toColony, openPrep, openRaid, openAlly, openShop, drawShop, checkIncoming, startDefend, thumb, sheet: (a, k) => ACT[a](k), DF, get arrive() { return arrive; }, launch, update, draw, act, openBuild, openHangar, tap, raidTap, pause: v => { paused = v; }, startArrive, hub };
 window.claude?.hot?.snapshot?.(() => ({ G }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

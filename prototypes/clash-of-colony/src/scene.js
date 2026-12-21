@@ -3,6 +3,7 @@ const C = Logic.C;
 const R = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const fmt = (v, d = 0) => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const short = v => v < 1e4 ? fmt(Math.floor(v)) : fmt(Math.floor(v / 100) / 10, v < 1e5 ? 1 : 0) + 'B';   // B: bin
 const game = $('game'), cv = $('gl');
 const VIS = 12;                                  // kalkış: oyun km -> sahne metresi
 

@@ -63,6 +63,11 @@ const BLOOK = {
   celik: { skin: 0xa9b6cf, band: 0x2f7bff },
   titan: { skin: 0x45406b, band: 0xffc23a }
 };
+// mağazadan alınan boyalar bütün roketlere uygulanır, yalnızca görünümü değiştirir
+const PAINTL = {
+  altin: { skin: 0xffc93c, bands: [0xfff3cf, 0x9a6200], nose: 0xfff3cf, trim: 0x9a6200 }, neon: { skin: 0x211a4a, bands: [0xff3ea5, 0x3ef0ff], nose: 0xff3ea5, trim: 0x3ef0ff }, karbon: { skin: 0x2b2f3c, bands: [0xe9edf8, 0xff5a3c], nose: 0x171a22, trim: 0xff5a3c }
+};
+const look = k => ({ ...RLOOK[k], ...(PAINTL[G && G.sel.paint] || {}) });
 let RST = [], RY = [], TOPY = 0, nose = null;
 const rFlame = flameMesh(1.5);
 const rTrail = trailMesh(1.5);
@@ -70,7 +75,7 @@ const rTrail = trailMesh(1.5);
 function setRocket(kind = 'serce', boosterKind = 'temel', up = {}) {
   for (const s of nose ? [...RST, nose] : []) s.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   while (rocket.children.length) rocket.remove(rocket.children[0]);
-  const L = RLOOK[kind], B = BLOOK[boosterKind], bell = .85 + .09 * (up.motor || 0), fr = 1.72 * L.k * (1 + .07 * (up.cargo || 0));
+  const L = look(kind), B = BLOOK[boosterKind], bell = .85 + .09 * (up.motor || 0), fr = 1.72 * L.k * (1 + .07 * (up.cargo || 0));
   RST = [stageMesh(30, 1.85 * L.k, B.band, true, bell, B.skin)]; RY = [];
   for (let i = 1; i < C.N; i++) RST.push(moduleMesh(L.bands[(i - 1) % L.bands.length], 1.72 * L.k, L.skin));
   for (let k = 0; k < 4; k++) { const f = mesh(new THREE.BoxGeometry(2.2, 2.6, .35), 0x6b6680), h = new THREE.Group(); h.rotation.y = k * Math.PI / 2; f.position.set(0, 27.6, 1.85 * L.k + .25); h.add(f); RST[0].add(h); }   // katlı ızgara kanatlar
