@@ -3,6 +3,7 @@ let lastPr = null, camYaw = 0, camPitch = .25, dragT = 99, shake = 0;
 const drag = { id: null, x: 0, y: 0 }, camCM = new THREE.Vector3();
 let S = null, view = 'rocket', overT = 0, swapT = 0, predT = 0, hudT = 0, ringT = 0;
 let MS = null, world = 'earth';                       // MS: bu seferin yükü ve roketi, world: kalkış yeri
+let prevRy = 0, camLow = 0, camLift = 0, sepMsg = 0; // roket kamerası, düşen kademeyi de kadraja alır
 const inp = { tap: false, tilt: { x: 0, z: 0 } };
 const keys = new Set();
 
@@ -20,7 +21,7 @@ function newFlight(m) {
   camCM.ok = false; camYaw = 0; camPitch = .25; drag.id = null; dragT = 99; inp.tap = false;
 }
 function clearFx() {
-  for (const d of drops) scene.remove(d.g); drops.length = 0;
+  for (const d of drops) scene.remove(d.g); drops.length = 0; flash.visible = false; flashT = 9; prevRy = 0; camLow = 0; camLift = 0; sepMsg = 0;
   for (const c of conf) { c.life = 0; c.m.visible = false; }
   for (const p of puffs) { p.life = 0; p.m.visible = false; }
 }
@@ -94,11 +95,11 @@ function handle() {
     if (e.t === 'go') { $('mid').hidden = true; shake = 1; Snd.play('go'); }
     if (e.t === 'hit') { ringHitFx(e.q, e.coin, e.combo); Snd.hit(e.q, e.combo); shake = Math.max(shake, e.ring === 'asc' ? .5 : .2); }
     if (e.t === 'sep') {
-      RST[e.i].visible = false; dropStage(e.i, rocketY());
-      if (e.i === 0) { $('pip').hidden = false; reanim($('pip'), 'blink'); pop('İtici ayrıldı, soldaki pencerede', '#5fe0ff'); }
+      RST[e.i].visible = false; dropStage(e.i, rocketY()); Snd.play('sep');
+      if (e.i === 0) { $('pip').hidden = false; reanim($('pip'), 'blink'); sepMsg = 1.5; }
     }
     if (e.t === 'boom') { rocket.visible = false; shake = 1.4; Snd.boom(1); burst(tmpV.set(0, rocketY() + 20, 0), 70, 2.2); pop('Halka doldu, roket patladı', '#ff6b5e'); ringEl.classList.add('miss'); ringT = .6; }
-    if (e.t === 'ign') { shake = .35; }
+    if (e.t === 'ign') { shake = .35; igniteOver(); }
     if (e.t === 'orbit') { pop(e.ok ? `${placeName(MS.dest)} rotasındayız!` : 'Hız yetmedi, yük geri düştü', e.ok ? '#4ee07a' : '#ff8a3d'); Snd.play(e.ok ? 'win' : 'bad'); }
     if (e.t === 'ring' && e.kind !== 'lb') pop(e.kind === 'bb' ? 'Geri dönüş: yeşilde motoru kes' : 'Giriş: yavaşla, yeşilde kes', '#5fe0ff');
     if (e.t === 'ring' && e.kind === 'lb') pop('İniş: yeşilde motoru ateşle', '#5fe0ff');
@@ -115,11 +116,9 @@ function handle() {
 
 // ---------- güncelleme ----------
 let boosterDead = false, rocksOn = false;
-function updateFx(dt) {
-  for (const p of puffs) { if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.m.visible = false; continue; } const u = 1 - p.life / p.max; p.m.position.addScaledVector(p.v, dt); p.v.multiplyScalar(1 - dt * 1.5); p.m.scale.setScalar(p.s * (1 + u * 2.5)); p.m.material.opacity = .9 * (1 - u); }
-  for (const c of conf) { if (c.life <= 0) continue; c.life -= dt; c.v.y -= 9.8 * dt * 1.5; c.m.position.addScaledVector(c.v, dt); if (c.m.position.y < c.floor) { c.m.position.y = c.floor; c.v.multiplyScalar(.3); } else { c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; } if (c.life <= 0) c.m.visible = false; }
-  for (const d of drops) { d.v -= 12 * dt; d.g.position.y += d.v * dt; d.g.position.x += d.vx * dt; d.g.rotation.z += d.w * dt; d.life -= dt; if (d.life <= 0) scene.remove(d.g); }
-  for (let i = drops.length - 1; i >= 0; i--) if (drops[i].life <= 0) drops.splice(i, 1);
+function updateFx(dt, dy = 0) {
+  for (const p of puffs) { if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.m.visible = false; continue; } const u = 1 - p.life / p.max; p.m.position.addScaledVector(p.v, dt); if (p.rel) p.m.position.y += dy; p.v.multiplyScalar(1 - dt * 1.5); p.m.scale.setScalar(p.s * (1 + u * 2.5)); p.m.material.opacity = .9 * (1 - u); }
+  for (const c of conf) { if (c.life <= 0) continue; c.life -= dt; c.v.y -= 9.8 * dt * 1.5; c.m.position.addScaledVector(c.v, dt); if (c.rel) c.m.position.y += dy; if (c.m.position.y < c.floor) { c.m.position.y = c.floor; c.v.multiplyScalar(.3); } else { c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; } if (c.life <= 0) c.m.visible = false; }
 }
 function updateWorld(dt, t) {
   const a = S ? S.asc : null, b = S ? S.bst : null;
@@ -163,7 +162,8 @@ function updateWorld(dt, t) {
     ringM.material.color.setHex(br === 'perfect' ? 0x4ee07a : br === 'good' ? 0xffd23f : br ? 0xff8a3d : err < C.PAD.r ? 0x4ee07a : 0xff8a3d);
     ringM.visible = ringDot.visible = !b.done && b.p.y > 25;
   } else { ringM.visible = ringDot.visible = false; }
-  updateFx(dt);
+  updateFx(dt, ry - prevRy); updateDrops(dt, ry); prevRy = ry;
+  if (sepMsg > 0 && (sepMsg -= dt) <= 0 && S) pop('İtici ayrıldı, soldaki pencerede', '#5fe0ff');   // ayrılma görünsün diye biraz bekler
   // akan kayalar: yükseklik arttıkça görünür, rokete göre aşağı akar
   const rk = clamp((ry - 9000) / 9000);
   rocksOn = rk > 0;
@@ -176,12 +176,17 @@ function updateWorld(dt, t) {
   }
   // roket kamerası: kalan yığını kadrajlar
   const st = a ? (a.mode === 'burn' ? a.i : Math.min(C.N - 1, a.i + 1)) : 0;
-  const lowY = a && (a.mode === 'coast' || a.mode === 'done') ? TOPY - 12 : RY[st];
-  const mid = ry + (lowY + TOPY) / 2;
-  const dist = 62 + (TOPY - lowY) * .55;
-  camR.position.set(dist * .42, mid - 6 + Math.min(14, ry * .002), dist);
+  const lowY = a && (a.mode === 'coast' || a.mode === 'done') ? TOPY - 13 : RY[st];
+  // yeni ayrılan kademe bir süre kadrajda tutulur, kamera biraz yükselip aşağı bakar
+  let lowT = lowY, liftT = 0;
+  for (const d of drops) { const w = d.t < 1.7 ? 1 : clamp(1 - (d.t - 1.7) / .9); lowT = Math.min(lowT, lowY + (Math.max(d.y - d.h / 2, lowY - 52) - lowY) * w); liftT = Math.max(liftT, w); }
+  const ck = Math.min(1, dt * 4.5); camLow += (lowT - camLow) * ck; camLift += (liftT - camLift) * Math.min(1, dt * 2.6);
+  const mid = ry + (camLow + TOPY) / 2;
+  const dist = 62 + (TOPY - camLow) * .55 + camLift * 8;
+  camR.position.set(dist * .42, mid - 6 + Math.min(14, ry * .002) + camLift * 30, dist);
   if (shake > 0) { shake = Math.max(0, shake - dt * 1.1); const q = shake * shake * 1.6; camR.position.x += R(-q, q); camR.position.y += R(-q, q); }
-  camR.lookAt(0, mid + 3, 0);
+  camR.lookAt(0, mid + 5 + camLift * 3, 0);
+  if (nose) nose.userData.lamp.visible = t % 1.1 < .55;
   rocket.rotation.z = burning ? Math.sin(t * 1.3) * .012 * Math.min(1, a.A / 40) : rocket.rotation.z * .95;
   if (b && b.on) {
     dragT += dt;
@@ -213,6 +218,7 @@ function renderCam(cam) {
   const isB = cam === camB, b = S && S.bst;
   booster.visible = isB && !!(b && b.on) && !boosterDead;
   rocket.visible = !isB && !(S && S.asc.mode === 'boom');
+  for (const d of drops) d.g.visible = !isB; if (isB) flash.visible = false; else if (flashT < .32) flash.visible = true;
   rocks.visible = !isB && rocksOn;
   if (isB) sunAt(b.p.x, b.p.y, b.p.z); else sunAt(0, rocketY() + 30, 0);
   showWorld(world); setEnv(cam); R3.render(scene, cam);

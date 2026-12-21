@@ -13,7 +13,8 @@ function update(dt, t) {
     const a = S.asc, b = S.bst;
     if (S.phase === 'play' && b.on) {                  // kalkış bitince iticiye, itici bitince rokete geç
       swapT += dt; const off = a.mode !== 'burn' && a.mode !== 'gap';
-      if (view === 'rocket' && off && !b.done && swapT > 1) { view = 'booster'; swapT = 0; }
+      if (view === 'rocket' && off && !b.done && swapT > 1 && (a.mode !== 'coast' || a.gt > 1.2))   // son ayrılma da görünsün
+        { view = 'booster'; swapT = 0; }
       if (view === 'booster' && b.done && !off && swapT > 2) { view = 'rocket'; swapT = 0; }
     }
     const thr = view === 'booster' ? (b.burn ? .45 * (b.thr || 1) + .2 : .03) : a.mode === 'burn' ? .55 + Math.min(.45, a.V * .03) : 0; Snd.engine(S.phase === 'play' ? thr : S.phase === 'ready' ? .06 : 0);
