@@ -86,16 +86,18 @@ function fireball(x, y0, y1, z, sc, floor) {
 }
 const GTXT = { perfect: ['MÜKEMMEL', '#c6ff4a'], great: ['HARİKA', '#5fe07a'], good: ['İYİ', '#ffd23f'], late: ['KAÇTI', '#ff6b5e'], early: ['KÖTÜ', '#ff8a7a'] };
 const RCAP = { bb: 'Sonda kes', en: 'Sonda kes', lb: 'Sonda ateşle' };
-const LTXT = { kusursuz: 'Pistin ortasına kusursuz iniş', yumusak: 'Yumuşak iniş', sert: 'Sert ama sağlam iniş', disari: 'Sağlam indi ama pistin dışına', kirildi: 'Çok hızlı çarptı, kırıldı', devrildi: 'Eğik ya da kayarak indi, devrildi', kacti: 'Halka kaçtı, itici patladı', yandi: 'Atmosferde çok hızlıydı, ısınıp yandı' };
+const LTXT = { kusursuz: 'Tam merkeze iniş', yumusak: 'Pistin içine iniş', kenar: 'Pistin kenarına iniş', sert: 'Sert ama sağlam iniş', disari: 'Sağlam indi ama pistin dışına', kirildi: 'Çok hızlı çarptı, kırıldı', devrildi: 'Eğik ya da kayarak indi, devrildi', kacti: 'Halka kaçtı, itici patladı', yandi: 'Atmosferde çok hızlıydı, ısınıp yandı' };
 function pop(t, c = '#f4f1ff') { const d = document.createElement('div'); d.className = 'pop'; d.textContent = t; d.style.color = c; const box = $('pops'); while (box.children.length > 1) box.firstChild.remove(); box.appendChild(d); setTimeout(() => d.remove(), 2300); }
 function reanim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 const ringEl = $('ring');
+let landCoin = 0;
 let boostT = 0;                               // iyi ayırmadan sonra alevin büyüdüğü süre
 const BOOST = { perfect: 1.1, great: .6, good: .25 };
-function ringHitFx(q, coin, combo, dv) {
+function ringHitFx(q, coin, combo, dv, miss) {
   const [t, c] = GTXT[q];
   const g = $('grade'); g.textContent = t; g.style.color = c;
-  if (dv !== undefined) { const d = document.createElement('small'); d.textContent = dv > 0 ? `+${dv.toFixed(1).replace('.', ',')} km/s` : 'yalpalıyor'; g.appendChild(d); boostT = BOOST[q] || 0; } reanim(g, 'on');
+  if (dv !== undefined) { const d = document.createElement('small'); d.textContent = dv > 0 ? `+${dv.toFixed(1).replace('.', ',')} km/s` : 'yalpalıyor'; g.appendChild(d); boostT = BOOST[q] || 0; }
+  if (miss !== undefined && q !== 'late') { const d = document.createElement('small'); d.textContent = miss ? `hedef ${Math.round(miss)} m kaydı` : 'tam hedefte'; g.appendChild(d); } reanim(g, 'on');
   const cp = $('cpop'); if (coin) { cp.innerHTML = `+${fmt(coin)} <span class="coin s"></span>`; reanim(cp, 'on'); }
   const cb = $('combo'); cb.hidden = combo < 2; cb.textContent = `Seri x${combo}`;
   ringEl.style.setProperty('--gc', c); const ok = q !== 'late' && q !== 'early'; ringEl.classList.toggle('flash', ok); ringEl.classList.toggle('miss', !ok);
@@ -105,7 +107,7 @@ function rocketY() { return S ? S.asc.A * VIS : 0; }
 function handle() {
   for (const e of S.ev) {
     if (e.t === 'go') { $('mid').hidden = true; shake = 1; Snd.play('go'); }
-    if (e.t === 'hit') { ringHitFx(e.q, e.coin, e.combo, e.dv); Snd.hit(e.q, e.combo); shake = Math.max(shake, e.ring === 'asc' ? ({ perfect: .75, great: .5, good: .35 }[e.q] || .9) : .2); }
+    if (e.t === 'hit') { ringHitFx(e.q, e.coin, e.combo, e.dv, e.miss); Snd.hit(e.q, e.combo); shake = Math.max(shake, e.ring === 'asc' ? ({ perfect: .75, great: .5, good: .35 }[e.q] || .9) : .2); }
     if (e.t === 'sep') {
       RST[e.i].visible = false; dropStage(e.i, rocketY()); Snd.play('sep');
       if (e.i === 0) { $('pip').hidden = false; reanim($('pip'), 'blink'); sepMsg = 1.5; }
@@ -115,11 +117,11 @@ function handle() {
     if (e.t === 'orbit') { pop(e.ok ? `${placeName(MS.dest)} rotasındayız!` : 'Hız yetmedi, yük geri düştü', e.ok ? '#4ee07a' : '#ff8a3d'); Snd.play(e.ok ? 'win' : 'bad'); }
     if (e.t === 'ring' && e.kind !== 'lb') pop(e.kind === 'bb' ? 'Geri dönüş: halkanın sonunda motoru kes' : 'Giriş: yavaşla, halkanın sonunda kes', '#5fe0ff');
     if (e.t === 'ring' && e.kind === 'lb') pop('İniş: halkanın sonunda motoru ateşle', '#5fe0ff');
-    if (e.t === 'landcoin') { const cp = $('cpop'); cp.innerHTML = `+${fmt(e.coin)} <span class="coin s"></span>`; }
+    if (e.t === 'landcoin') { landCoin = e.coin; const cp = $('cpop'); cp.innerHTML = `+${fmt(e.coin)} <span class="coin s"></span>`; }
     if (e.t === 'land') {
       const b = S.bst, ok = b.pts > 0;
-      pop(LTXT[e.r], ok ? '#4ee07a' : '#ff4b4b');
-      if (ok) { pop(`+${fmt(Math.round(b.pts * C.LANDK))} coin`, '#ffd23f'); Snd.play('land'); }
+      pop(LTXT[e.r] + (ok ? ` (${fmt(Math.round(b.touch.r))} m)` : ''), !ok ? '#ff4b4b' : e.r === 'kenar' || e.r === 'disari' ? '#ffd23f' : '#4ee07a');
+      if (ok) { pop(`İniş +${fmt(landCoin)} coin`, '#ffd23f'); Snd.play('land'); }
       if (!ok) { booster.visible = false; Snd.boom(.8); fireball(b.p.x, Math.max(4, b.p.y), Math.max(8, b.p.y + 30), b.p.z, 1.5, .5); }
     }
   }

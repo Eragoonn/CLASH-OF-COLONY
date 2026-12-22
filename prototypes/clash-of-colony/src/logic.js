@@ -32,9 +32,13 @@ const Logic = (() => {
     EN_MAX: 5, ENTRY_Y: 900, ENTRY_HEAT: .3, ENTRY_LOOK: 6,             // giriş yanışı halkası ve otomatik ateşleme irtifası
     LB_Z: [1.22, 1.164, 1.118, 1.08],       // iniş halkası: iyi, harika, mükemmel başlangıcı ve bitiş (ideal ateşleme irtifasının katı)
     LB_Y0: 520,                             // iniş halkası bu irtifada (ya da yeterince erken) başlar
+    // İticinin iniş yeri: üç halkanın ortalama sapması (m). Pist yarıçapı PAD.r = 28: hep iyi kenara, hep kötü dışarıya iner.
+    MISS: { perfect: 0, great: 11, good: 24, early: 56, late: 56 },
+    CENTER: .2, EDGE: .65,                  // pist yarıçapının payı: buraya kadar merkez, buradan sonra kenar
+    LAND_COIN: { center: 80, edge: 15, out: 4 },   // iniş coini merkezden kenara doğru azalır, pist dışında en azdır
     LB_DEC: 12.5, HOLD_VS: 2.2,                             // erken ateşlenen iniş yanışında tutulan iniş hızı
     // hangar yükseltmeleri ve kargo bunları her seferden önce ayarlar (1 = yükseltmesiz)
-    ACCM: 1, ZW: 1, FUELM: 1, HKM: 1, LANDK: .06
+    ACCM: 1, ZW: 1, FUELM: 1, HKM: 1
   };
   C.KA = C.G / C.VT_AX ** 2; C.KN = C.G / C.VT_N ** 2;
 
@@ -44,7 +48,7 @@ const Logic = (() => {
   const cross = (a, b) => V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
   const nrm = a => { const l = len(a) || 1; return V3(a.x / l, a.y / l, a.z / l); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const cp = o => ({ p: { ...o.p }, v: { ...o.v }, b: { ...o.b }, om: { ...o.om }, burn: false, q: 0, fin: 0, cmd: 0, cmdDir: V3() });
+  const cp = o => ({ p: { ...o.p }, v: { ...o.v }, b: { ...o.b }, om: { ...o.om }, aim: o.aim, burn: false, q: 0, fin: 0, cmd: 0, cmdDir: V3() });
 
   // ---------- halka ----------
   // Halka dolu başlar ve boşalır; bar 0..1 boşalan paydır, 1'de halka tamamen siyahtır.
@@ -122,7 +126,7 @@ const Logic = (() => {
     if (m > 1) { cx /= m; cz /= m; }
     return { x: cx, z: cz };
   }
-  const horizToPad = o => V3(C.PAD.x - o.p.x, 0, C.PAD.z - o.p.z);
+  const aimOf = o => o.aim || C.PAD;          // pilotun hedef noktası: pistin merkezi + halkalardan gelen sapma
   // motor kapalıyken nereye düşeceği (pilot gövdeyi akışa göre tutar)
   function predict(o0, horizon = 70, dt = .1) {
     const o = cp(o0);
@@ -149,7 +153,7 @@ const Logic = (() => {
     const vt = Math.max(C.HOLD_VS, Math.sqrt(2 * C.LB_DEC * Math.max(0, y - 2)));
     let av = full ? C.THR : C.G + (vt > C.HOLD_VS + .2 ? C.LB_DEC * .85 : 0) + 3.5 * (vs - vt);
     const tgo = Math.max(2, y / Math.max(4, vs) * 1.6);
-    const dx = C.PAD.x - o.p.x, dz = C.PAD.z - o.p.z;
+    const dx = aimOf(o).x - o.p.x, dz = aimOf(o).z - o.p.z;
     let ax, az;
     const dd = Math.hypot(dx, dz) || 1, vm = Math.min(dd / tgo * 1.3, (y < 12 ? .07 : .12) * Math.max(0, y - 3), 22);
     ax = 1.6 * (dx / dd * vm - o.v.x); az = 1.6 * (dz / dd * vm - o.v.z);
@@ -163,8 +167,8 @@ const Logic = (() => {
   // giriş yanışında itiş yönü: dikey hızı keserken yatay hızı piste varacak değere getirir
   function entryAxis(o, pr) {
     let ex, ez, t;
-    if (pr && pr.hit) { ex = C.PAD.x - pr.x; ez = C.PAD.z - pr.z; t = Math.max(4, pr.t); }
-    else { const q = quickImpact(o); ex = C.PAD.x - q.x; ez = C.PAD.z - q.z; t = Math.max(4, q.t * 1.4); }
+    if (pr && pr.hit) { ex = aimOf(o).x - pr.x; ez = aimOf(o).z - pr.z; t = Math.max(4, pr.t); }
+    else { const q = quickImpact(o); ex = aimOf(o).x - q.x; ez = aimOf(o).z - q.z; t = Math.max(4, q.t * 1.4); }
     const ax = clamp(1.6 * ex / t, -11, 11), az = clamp(1.6 * ez / t, -11, 11);
     return nrm(V3(ax / C.THR, 1, az / C.THR));
   }
@@ -172,7 +176,7 @@ const Logic = (() => {
   function glideAxis(o, pr) {
     const r = retroAxis(o);
     if (!pr) return r;
-    const ex = C.PAD.x - pr.x, ez = C.PAD.z - pr.z, e = Math.hypot(ex, ez);
+    const ex = aimOf(o).x - pr.x, ez = aimOf(o).z - pr.z, e = Math.hypot(ex, ez);
     if (e < 2) return r;
     const k = Math.min(.26, e / 400) * C.GLIDE_SIGN;
     return nrm(V3(r.x + ex / e * k, r.y, r.z + ez / e * k));
@@ -212,9 +216,11 @@ const Logic = (() => {
   const ascBusy = s => s.asc.mode === 'burn' || s.asc.mode === 'gap' || (s.asc.mode === 'boom' && s.asc.gt < C.BOOM_HOLD);
 
   // ---------- itici ----------
+  // Sapma sağa ya da sola olur: iticinin geliş yönündeki sapmayı süzülme kendiliğinden kapatıp kademeleri karıştırıyor (ölçüldü).
+  const missDir = u => u < .5 ? Math.PI / 2 + u * 1.05 : Math.PI * 4 / 3 + (u - .5) * 1.05;
   function startBooster(s, q) {
     const b = s.bst;
-    Object.assign(b, { on: true, ph: 'flip', p: V3(0, C.SEP_Y, 0), v: V3(C.SEP_V.x, C.SEP_V.y, C.SEP_V.z), b: nrm(V3(.12, 1, 0)), om: V3(), cmd: 0, heat: 0, maxHeat: 0, t: 0, wait: 0, ring: null });
+    Object.assign(b, { on: true, ph: 'flip', p: V3(0, C.SEP_Y, 0), v: V3(C.SEP_V.x, C.SEP_V.y, C.SEP_V.z), b: nrm(V3(.12, 1, 0)), om: V3(), cmd: 0, heat: 0, maxHeat: 0, t: 0, wait: 0, ring: null, hold: 0, off: 0, aim: { x: C.PAD.x, z: C.PAD.z }, dir: missDir(s.rnd()) });
     b.fuel = b.fuel0 = C.FUEL[q] * C.FUELM;
   }
   // halka penceresini, aynı pilotla ileriye benzeterek hesaplar (saf ve belirlenimli)
@@ -229,7 +235,7 @@ const Logic = (() => {
     // Erken kesmek piste varamamak demek, geç kesmeyi giriş yanışı büyük ölçüde toparlar.
     let bi = 0; errs.forEach((e, i) => { if (e < errs[bi]) bi = i; });
     const T = Math.max(1.2, bi * dt + .3);
-    return { T, z: mkZone(.335 / T) };
+    return { T, cut: bi * dt, z: mkZone(.335 / T) };
   }
   function planEN(b) {
     const o = cp(b), dt = .1, hs = []; o.heat = b.heat;
@@ -240,7 +246,7 @@ const Logic = (() => {
     // dilimler: ısının güvenle düştüğü andan halkanın sonuna kadar
     let i0 = hs.findIndex(h => h < .55); if (i0 < 0) i0 = hs.length - 1;
     const cut = i0 * dt + .15, T = Math.max(1.2, cut + .4);
-    return { T, z: mkZone(.4 / T) };
+    return { T, cut, z: mkZone(.4 / T) };
   }
   function idealIgn(b) {   // iniş yanışını başlatmak için ideal irtifa (sürtünme payıyla)
     const vs = Math.max(0, -b.v.y);
@@ -251,7 +257,9 @@ const Logic = (() => {
     s.combo = GOODQ(q) ? Math.min(C.COMBO_MAX, s.combo + 1) : 0;
     const mult = 1 + C.COMBO_K * Math.max(0, s.combo - 1), coin = Math.round(C.COIN[q] * mult);
     s.coins += coin; b.hits[kind] = q;
-    s.ev.push({ t: 'hit', q, coin, combo: s.combo, ring: kind });
+    // her halka hedefi kademesine göre kaydırır; üçü de mükemmelse hedef tam merkezde kalır
+    b.off += C.MISS[q] / 3; b.aim = { x: C.PAD.x + Math.cos(b.dir) * b.off, z: C.PAD.z + Math.sin(b.dir) * b.off };
+    s.ev.push({ t: 'hit', q, coin, combo: s.combo, ring: kind, miss: C.MISS[q] / 3 });
   }
 
   // kaçırılan halka: hangi halka olursa olsun itici patlar
@@ -260,9 +268,10 @@ const Logic = (() => {
   // motor kesme halkası (geri dönüş ve giriş): motor kesildiyse true döner
   function cutRing(s, kind, next, tap, inp, dt) {
     const b = s.bst, r = b.ring;
+    if (!r) { b.hold -= dt; if (b.hold > 0 && b.fuel > 0) return false; b.ph = next; return true; }   // erken dokunuşta yanışı pilot tamamlar
     r.t += dt; r.bar = Math.min(1, r.t / r.T);
     if (tap) {
-      inp.tap = false; const q = grade(r.bar, r.z); ringHit(s, kind, q); b.ring = null;
+      inp.tap = false; const q = grade(r.bar, r.z); ringHit(s, kind, q); b.ring = null; b.hold = r.cut - r.t; if (b.hold > 0) return false;
     } else if (r.t >= r.T + C.GRACE) { missRing(s, kind); return true; }
     else return false;
     b.ph = next; return true;
@@ -362,13 +371,14 @@ const Logic = (() => {
     if (vs > C.VS[2]) res = 'kirildi';
     else if (tilt > C.TIP || hs > C.HS) res = 'devrildi';
     else if (r > C.PAD.r) res = 'disari';
-    else res = vs <= C.VS[0] && hs <= 2 ? 'kusursuz' : vs <= C.VS[1] ? 'yumusak' : 'sert';
+    else if (vs > C.VS[1]) res = 'sert';
+    else res = r <= C.PAD.r * C.CENTER ? 'kusursuz' : r <= C.PAD.r * C.EDGE ? 'yumusak' : 'kenar';
     b.result = res;
-    b.pts = { kusursuz: 1000, yumusak: 750, sert: 450, disari: 200, kirildi: 0, devrildi: 0 }[res];
+    b.pts = { kusursuz: 1000, yumusak: 750, kenar: 500, sert: 400, disari: 200, kirildi: 0, devrildi: 0 }[res];
     const ok = b.pts > 0;
     b.bonus = ok && r <= C.PAD.r ? Math.round((1 - r / C.PAD.r) * 300) : 0;
     b.fpts = ok ? Math.round(b.fuel * C.FUELPTS) : 0;
-    if (ok) { const c = Math.round(b.pts * C.LANDK); s.coins += c; s.ev.push({ t: 'landcoin', coin: c }); }
+    if (ok) { const L = C.LAND_COIN, c = Math.round(r <= C.PAD.r ? L.edge + (L.center - L.edge) * (1 - r / C.PAD.r) : L.out); s.coins += c; s.ev.push({ t: 'landcoin', coin: c }); }
     b.v = V3();
     s.ev.push({ t: 'land', r: res });
   }

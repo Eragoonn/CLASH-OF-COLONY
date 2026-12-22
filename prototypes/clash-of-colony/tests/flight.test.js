@@ -32,6 +32,24 @@ test('her üst kademe daha çok hız ve coin verir, daha az yalpalatır', () => 
   assert.ok(runs[0].asc.V < L.C.ORBIT && runs[1].asc.V >= L.C.ORBIT);
   const { SWAY, FUEL } = L.C; assert.ok(SWAY.early > SWAY.good && SWAY.good > SWAY.great && SWAY.great > SWAY.perfect); assert.ok(FUEL.early < FUEL.good && FUEL.good < FUEL.great && FUEL.great < FUEL.perfect);
 });
+test('iticinin iniş yeri ve coini halka kademelerini izler: mükemmel merkeze, iyi kenara, kötü dışarıya', () => {
+  const AT = { early: () => .5, good: z => (z.a + z.m) / 2, great: z => (z.m + z.pa) / 2, perfect: z => (z.pa + 1) / 2 };
+  const run = (q, u) => {
+    const s = L.create(() => u); L.step(s, .02, { tap: true }); let coin = 0;
+    for (let k = 0; k < 12000 && s.phase !== 'over'; k++) {
+      const r = L.activeRing(s); L.step(s, 1 / 60, { tap: !!r && r.bar >= AT[r.kind === 'asc' ? 'perfect' : q](r.z) });
+      for (const e of s.ev.splice(0)) if (e.t === 'landcoin') coin = e.coin;
+    }
+    return { r: s.bst.touch.r, res: s.bst.result, coin };
+  };
+  const R0 = L.C.PAD.r;
+  for (const u of [.01, .25, .49, .51, .75, .99]) {
+    const [k, i, h, m] = ['early', 'good', 'great', 'perfect'].map(q => run(q, u));
+    assert.equal(m.res, 'kusursuz'); assert.equal(h.res, 'yumusak'); assert.equal(i.res, 'kenar'); assert.equal(k.res, 'disari');
+    assert.ok(m.r < h.r && h.r < i.r && i.r <= R0 && k.r > R0, JSON.stringify({ u, k, i, h, m }));
+    assert.ok(m.coin > h.coin && h.coin > i.coin && i.coin > k.coin && k.coin > 0);
+  }
+});
 test('renkli dilimler halkanın son onda birini geçmez, öncesi kötüdür', () => { const z = L.zones(); assert.ok(1 - z.a <= .1); assert.equal(L.grade(z.a - .001, z), 'early'); });
 test('iniş yardımında iyi ve harika dokunuş da iticiyi piste indirir', () => {
   for (const at of ['a', 'm']) { let ok = 0; for (let n = 0; n < 5; n++) {

@@ -34,7 +34,17 @@ dron vurulur (0,08 sn tolerans, `C.GRACE`).
 | Harika | 0,8 km/s | 11 | az | 19,3 |
 | Mükemmel | 1,2 km/s | 18 | yok | 20 |
 
-- Sayılar `logic.js` başındaki `WIN`, `SPLIT`, `KICK`, `COIN`, `SWAY`, `FUEL` tablolarında; seri çarpanı ayrıca eklenir.
+İticinin üç halkası (geri dönüş, giriş, iniş) iniş yerini belirler. Her halka hedefi kaydırır (`C.MISS`), sapma toplanır.
+Bütün halkalara aynı kademede basılan bir uçuş:
+
+| Hep | İniş yeri (pist yarıçapı 28 m) | İniş coini | Uçuşun toplam coini |
+|---|---|---|---|
+| Kötü | pistin dışı, 56 m | 4 | 4 |
+| İyi | pistin kenarı, 24 m | 25 | 120 |
+| Harika | pistin içi, 14-15 m | 45-48 | 225-228 |
+| Mükemmel | tam merkez, 3 m | 73 | 329 |
+
+- Sayılar `logic.js` başındaki `WIN`, `SPLIT`, `KICK`, `COIN`, `SWAY`, `FUEL`, `MISS`, `LAND_COIN` tablolarında; seri çarpanı ayrıca eklenir.
 - Hep aynı kademede basan rokette son hız: kötü 3,6, iyi 12,8, harika 17,0, mükemmel 20,7 km/s. Varış 8 km/s ister.
 - Yağma halkası `economy.js` içinde `raidRing`.
 
