@@ -23,8 +23,9 @@ Yanında: haftada 3 isteğe bağlı yağma, ittifakla kurulan yörünge istasyon
 ## v0.7: boşalan halka
 
 Halka dolu başlar ve saat 12'ye doğru siyaha boşalır. İyi, harika ve mükemmel dilimleri halkanın en sonundaki dar payı
-(`C.WIN`, halkanın %8,5'i) bölüşür. Halkanın geri kalanında dokunmak kötüdür. Kalkışta halka biterse roket patlar
-(0,08 sn tolerans, `C.GRACE`). Aynı halka geri dönüş, giriş, iniş ve yağma dalışında da kullanılır.
+(`C.WIN`, halkanın %8,5'i) bölüşür. Halkanın geri kalanında dokunmak kötüdür. Aynı halka geri dönüş, giriş, iniş ve
+yağma dalışında da kullanılır. **Halka kaçırılırsa patlar:** yedi kademede roket, itici halkalarında itici patlar, yağmada
+dron vurulur (0,08 sn tolerans, `C.GRACE`).
 
 | Kademe | Ek hız | Coin | Sonraki kademede yalpalama | İtici yakıtı |
 |---|---|---|---|---|

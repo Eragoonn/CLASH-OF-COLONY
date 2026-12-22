@@ -151,7 +151,7 @@ for (let i = 0; i < 90; i++) { const m = new THREE.Mesh(confGeo, new THREE.MeshB
 function burst(pos, n, sc, floor = -1e9, dust = 0xffffff) {
   let k = 0;
   for (const c of conf) { if (c.life > 0) continue; c.rel = false; c.life = R(2, 4); c.m.visible = true; c.m.position.copy(pos); c.m.scale.setScalar(sc * R(.6, 1.6)); c.v.set(R(-1, 1), R(-.3, 1.2), R(-1, 1)).multiplyScalar(sc * 9); c.w.set(R(-6, 6), R(-6, 6), R(-6, 6)); c.floor = floor; if (++k >= n) break; }
-  for (let i = 0; i < 14; i++) puff(pos, tmpV.set(R(-1, 1), R(-.5, 1), R(-1, 1)).multiplyScalar(sc * 3), sc * 2.5, dust);
+  if (dust !== null) for (let i = 0; i < 14; i++) puff(pos, tmpV.set(R(-1, 1), R(-.5, 1), R(-1, 1)).multiplyScalar(sc * 3), sc * 2.5, dust);
 }
 // ---------- kademe ayrılması ----------
 // Biten kademe rokete göre izlenir: cıvatalar patlar, gaz iticileri iter, üst motorun alevi savurur, kademe takla atarak düşer.

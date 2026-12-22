@@ -19,6 +19,11 @@ test('kalkışta son an mükemmeldir, tolerans geçince roket patlar', () => {
   const run = at => { const s = L.create(rng(2)); L.step(s, .02, { tap: true }); for (let t = 0; t < at; t += 1 / 120) L.step(s, 1 / 120, {}); L.step(s, 1 / 120, { tap: true }); return s.asc; };
   assert.equal(run(L.C.DUR[0] - .03).hits[0], 'perfect'); assert.equal(run(L.C.DUR[0] * .3).hits[0], 'early'); assert.equal(run(L.C.DUR[0] + .2).mode, 'boom');
 });
+test('kaçırılan her halka patlatır: yedi kademede roket, üç yanışta itici', () => {
+  const skip = miss => { const s = L.create(rng(4)); L.step(s, .02, { tap: true }); for (let k = 0; k < 12000 && s.phase !== 'over'; k++) { const r = L.activeRing(s); L.step(s, 1 / 60, { tap: !!r && r.kind + (r.i ?? '') !== miss && r.bar >= (r.z.pa + 1) / 2 }); } return s; };
+  for (let i = 0; i < L.C.N; i++) assert.equal(skip('asc' + i).asc.mode, 'boom', `kademe ${i + 1}`);
+  for (const k of ['bb', 'en', 'lb']) { const s = skip(k); assert.equal(s.asc.mode, 'done', k); assert.equal(s.bst.result, 'kacti', k); assert.equal(s.bst.pts, 0, k); }
+});
 test('her üst kademe daha çok hız ve coin verir, daha az yalpalatır', () => {
   const fly7 = at => { const s = L.create(rng(3)); L.step(s, .02, { tap: true }); while (!['done', 'boom'].includes(s.asc.mode)) { const r = L.activeRing(s); L.step(s, 1 / 120, { tap: !!r && r.kind === 'asc' && r.bar >= at(r.z) }); } return s; };
   const runs = [() => .6, z => (z.a + z.m) / 2, z => (z.m + z.pa) / 2, z => (z.pa + 1) / 2].map(fly7);

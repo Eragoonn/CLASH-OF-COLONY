@@ -75,9 +75,18 @@ function readTilt() {
   return camRel({ x: x / m * .5, z: z / m * .5 });
 }
 // ---------- olaylar ----------
-const GTXT = { perfect: ['MÜKEMMEL', '#c6ff4a'], great: ['HARİKA', '#5fe07a'], good: ['İYİ', '#ffd23f'], late: ['KÖTÜ', '#ff8a7a'], early: ['KÖTÜ', '#ff8a7a'] };
+// patlama: gövde boyunca (y0..y1) sıralanan sarı, turuncu ve kırmızı ateş topları, içinden saçılan parçalar
+const FIRE = [0xffd23f, 0xff8a3d, 0xff4b2e];
+function fireball(x, y0, y1, z, sc, floor) {
+  for (let i = 0; i < 54; i++) {
+    tmpV.set(x + R(-2, 2) * sc, R(y0, y1), z + R(-2, 2) * sc);
+    puff(tmpV, tmpV2.set(R(-1, 1), R(-.6, 1), R(-1, 1)).multiplyScalar(sc * R(3, 9)), sc * R(.9, 2.2), FIRE[i % 3]);
+  }
+  for (let i = 0; i < 7; i++) burst(new THREE.Vector3(x, y0 + (y1 - y0) * i / 6, z), 10, sc, floor, null);
+}
+const GTXT = { perfect: ['MÜKEMMEL', '#c6ff4a'], great: ['HARİKA', '#5fe07a'], good: ['İYİ', '#ffd23f'], late: ['KAÇTI', '#ff6b5e'], early: ['KÖTÜ', '#ff8a7a'] };
 const RCAP = { bb: 'Sonda kes', en: 'Sonda kes', lb: 'Sonda ateşle' };
-const LTXT = { kusursuz: 'Pistin ortasına kusursuz iniş', yumusak: 'Yumuşak iniş', sert: 'Sert ama sağlam iniş', disari: 'Sağlam indi ama pistin dışına', kirildi: 'Çok hızlı çarptı, kırıldı', devrildi: 'Eğik ya da kayarak indi, devrildi', yandi: 'Atmosferde çok hızlıydı, ısınıp yandı' };
+const LTXT = { kusursuz: 'Pistin ortasına kusursuz iniş', yumusak: 'Yumuşak iniş', sert: 'Sert ama sağlam iniş', disari: 'Sağlam indi ama pistin dışına', kirildi: 'Çok hızlı çarptı, kırıldı', devrildi: 'Eğik ya da kayarak indi, devrildi', kacti: 'Halka kaçtı, itici patladı', yandi: 'Atmosferde çok hızlıydı, ısınıp yandı' };
 function pop(t, c = '#f4f1ff') { const d = document.createElement('div'); d.className = 'pop'; d.textContent = t; d.style.color = c; const box = $('pops'); while (box.children.length > 1) box.firstChild.remove(); box.appendChild(d); setTimeout(() => d.remove(), 2300); }
 function reanim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 const ringEl = $('ring');
@@ -101,18 +110,17 @@ function handle() {
       RST[e.i].visible = false; dropStage(e.i, rocketY()); Snd.play('sep');
       if (e.i === 0) { $('pip').hidden = false; reanim($('pip'), 'blink'); sepMsg = 1.5; }
     }
-    if (e.t === 'boom') { rocket.visible = false; shake = 1.4; Snd.boom(1); burst(tmpV.set(0, rocketY() + 20, 0), 70, 2.2); pop('Halka bitti, roket patladı', '#ff6b5e'); ringEl.classList.add('miss'); ringT = .6; }
+    if (e.t === 'boom') { rocket.visible = false; shake = 1.4; Snd.boom(1); view = 'rocket'; swapT = 1 - C.BOOM_HOLD; fireball(0, rocketY() + RY[S.asc.i], rocketY() + TOPY, 0, 1.7); pop('Halka bitti, roket patladı', '#ff6b5e'); ringEl.classList.add('miss'); ringT = .6; }
     if (e.t === 'ign') { shake = .35; igniteOver(); }
     if (e.t === 'orbit') { pop(e.ok ? `${placeName(MS.dest)} rotasındayız!` : 'Hız yetmedi, yük geri düştü', e.ok ? '#4ee07a' : '#ff8a3d'); Snd.play(e.ok ? 'win' : 'bad'); }
     if (e.t === 'ring' && e.kind !== 'lb') pop(e.kind === 'bb' ? 'Geri dönüş: halkanın sonunda motoru kes' : 'Giriş: yavaşla, halkanın sonunda kes', '#5fe0ff');
     if (e.t === 'ring' && e.kind === 'lb') pop('İniş: halkanın sonunda motoru ateşle', '#5fe0ff');
-    if (e.t === 'auto') pop('Motor kendi kesildi, yakıt boşa gitti', '#ff8a3d');
     if (e.t === 'landcoin') { const cp = $('cpop'); cp.innerHTML = `+${fmt(e.coin)} <span class="coin s"></span>`; }
     if (e.t === 'land') {
       const b = S.bst, ok = b.pts > 0;
       pop(LTXT[e.r], ok ? '#4ee07a' : '#ff4b4b');
       if (ok) { pop(`+${fmt(Math.round(b.pts * C.LANDK))} coin`, '#ffd23f'); Snd.play('land'); }
-      if (!ok) { booster.visible = false; Snd.boom(.8); burst(tmpV.set(b.p.x, Math.max(8, b.p.y + 15), b.p.z), 60, 1.6, .5); }
+      if (!ok) { booster.visible = false; Snd.boom(.8); fireball(b.p.x, Math.max(4, b.p.y), Math.max(8, b.p.y + 30), b.p.z, 1.5, .5); }
     }
   }
 }

@@ -22,6 +22,7 @@ const Logic = (() => {
     HK: 3e-5, HCOOL: .1, VHEAT: 110,
     PAD: { x: -210, z: -110, r: 28 },
     SEP_Y: 2300, SEP_V: { x: 60, y: 45, z: 0 },
+    BOOM_HOLD: 2,                           // roket patlayınca itici halkaları bu kadar bekler (sn): patlama görünsün
     SLOW: .35,                              // kalkış halkaları sürerken iticinin zamanı ağır akar
     TIP: 12, HS: 5, VS: [3, 5.5, 8],
     FUEL: { perfect: 20, great: 19.3, good: 18.6, late: 17.4, early: 17.4 },
@@ -181,6 +182,7 @@ const Logic = (() => {
   // ---------- kalkış ----------
   function ascStep(s, dt, inp) {
     const a = s.asc;
+    if (a.mode === 'boom') a.gt += dt;
     if (a.mode === 'boom' || a.mode === 'done') return;
     if (a.mode === 'burn') {
       a.bt += dt; a.bar = Math.min(1, a.bt / C.DUR[a.i]); a.sway *= Math.exp(-dt / C.SWAY_T);
@@ -197,7 +199,7 @@ const Logic = (() => {
         s.ev.push({ t: 'sep', i: a.i });
         a.mode = a.i < C.N - 1 ? 'gap' : 'coast'; a.gt = 0;
         return;
-      } else if (a.bt >= C.DUR[a.i] + C.GRACE) { a.bar = 1; a.mode = 'boom'; s.combo = 0; s.ev.push({ t: 'boom', i: a.i }); return; }
+      } else if (a.bt >= C.DUR[a.i] + C.GRACE) { a.bar = 1; a.mode = 'boom'; a.gt = 0; s.combo = 0; s.ev.push({ t: 'boom', i: a.i }); return; }
     } else if (a.mode === 'gap') {
       a.gt += dt; a.V = Math.max(0, a.V - C.LOSS_GAP * dt);
       if (a.gt >= C.GAP) { a.i++; a.mode = 'burn'; a.bt = 0; a.bar = 0; a.z = zones(); s.ev.push({ t: 'ign', i: a.i }); }
@@ -207,7 +209,7 @@ const Logic = (() => {
     }
     a.A += a.V * dt * C.ALTK;
   }
-  const ascBusy = s => s.asc.mode === 'burn' || s.asc.mode === 'gap';
+  const ascBusy = s => s.asc.mode === 'burn' || s.asc.mode === 'gap' || (s.asc.mode === 'boom' && s.asc.gt < C.BOOM_HOLD);
 
   // ---------- itici ----------
   function startBooster(s, q) {
@@ -252,13 +254,16 @@ const Logic = (() => {
     s.ev.push({ t: 'hit', q, coin, combo: s.combo, ring: kind });
   }
 
+  // kaçırılan halka: hangi halka olursa olsun itici patlar
+  function missRing(s, kind) { ringHit(s, kind, 'late'); fail(s, 'kacti'); }
+
   // motor kesme halkası (geri dönüş ve giriş): motor kesildiyse true döner
   function cutRing(s, kind, next, tap, inp, dt) {
     const b = s.bst, r = b.ring;
     r.t += dt; r.bar = Math.min(1, r.t / r.T);
     if (tap) {
       inp.tap = false; const q = grade(r.bar, r.z); ringHit(s, kind, q); b.ring = null;
-    } else if (r.t >= r.T + C.GRACE || b.fuel <= 0) { ringHit(s, kind, 'late'); s.ev.push({ t: 'auto', kind }); b.ring = null; }
+    } else if (r.t >= r.T + C.GRACE) { missRing(s, kind); return true; }
     else return false;
     b.ph = next; return true;
   }
@@ -283,6 +288,7 @@ const Logic = (() => {
       case 'bb': {                                // geri dönüş yanışı: oyuncu doğru anda keser
         axis = bbAxis(b); burn = true;
         if (cutRing(s, 'bb', 'coast2', tap, inp, dt)) burn = false;
+        if (b.done) return;
         break;
       }
       case 'coast2': {                            // motor önde, giriş yanışını bekle
@@ -297,6 +303,7 @@ const Logic = (() => {
         if (b.prT <= 0) { b.prT = .2; b.pr = predict(b, 80); }
         axis = entryAxis(b, b.pr); burn = true;
         if (cutRing(s, 'en', 'glide', tap, inp, dt)) burn = false;
+        if (b.done) return;
         break;
       }
       case 'glide': {                             // ızgara kanatçıklarla süzülme; iniş halkası başlar
@@ -307,19 +314,17 @@ const Logic = (() => {
         if (b.p.y < Math.max(C.LB_Y0, h * 2.6)) { b.ph = 'lb'; b.ring = { kind: 'lb', y0: b.p.y, bar: 0, z: null }; s.ev.push({ t: 'ring', kind: 'lb' }); }
         break;
       }
-      case 'lb': {                                // iniş halkası: ateşleme anı; halka bittikten sonra basan geç kalır
+      case 'lb': {                                // iniş halkası: ateşleme anı
         b.prT = (b.prT || 0) - dt;
         if (b.prT <= 0) { b.prT = .25; b.pr = predict(b, 40); }
         axis = glideAxis(b, b.pr);
         const r = b.ring, h = idealIgn(b);
-        // halka, motorun iticiyi güvenle durdurabildiği son irtifada biter; sonrası geç kalmaktır
+        // halka, motorun iticiyi güvenle durdurabildiği son irtifada biter; dokunulmazsa itici patlar
         const f = k => clamp((r.y0 - k * h) / Math.max(1, r.y0 - C.LB_Z[3] * h), 0, 1);
         r.bar = f(b.p.y / h); r.z = { a: f(C.LB_Z[0]), m: f(C.LB_Z[1]), pa: f(C.LB_Z[2]) };
         if (tap) {
-          inp.tap = false;
-          const q = b.p.y < C.LB_Z[3] * h - 6 ? 'late' : grade(r.bar, r.z);
-          ringHit(s, 'lb', q); b.ph = 'burn'; b.ring = null; b.lbFull = true;
-        }
+          inp.tap = false; ringHit(s, 'lb', grade(r.bar, r.z)); b.ph = 'burn'; b.ring = null; b.lbFull = true;
+        } else if (b.p.y < C.LB_Z[3] * h + C.GRACE * b.v.y) return missRing(s, 'lb');
         break;
       }
       case 'burn': {                              // iniş yanışı: önce tam itiş, sonra yavaş iniş tutulur
