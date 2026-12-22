@@ -401,7 +401,9 @@ html,body{overflow:hidden;background:#070a26}body{display:block;position:fixed;i
 #L[dir=rtl] .side.l{left:auto;right:12px}#L[dir=rtl] .side.r{right:auto;left:12px}#L[dir=rtl] .bar1 .pill{margin-left:0;margin-right:auto}#L[dir=rtl] .lb>span{margin-left:0;margin-right:auto}
 #L[dir=rtl] .mapi{direction:ltr}#L[dir=rtl] .bk,#L[dir=rtl] [data-a=back]{transform:scaleX(-1)}
 #ring.now{animation:rnow .5s infinite alternate}@keyframes rnow{from{filter:drop-shadow(0 0 4px #c6ff4a)}to{filter:drop-shadow(0 0 16px #c6ff4a) drop-shadow(0 0 6px #fff);transform:scale(1.07)}}
-[data-lang=ar] #hud .lab{direction:rtl;font-family:"Baloo Bhaijaan 2","Baloo 2"}[data-lang=ar] #hud b{direction:ltr;unicode-bidi:isolate}</style></head>
+[data-lang=ar] #hud .lab{direction:rtl;font-family:"Baloo Bhaijaan 2","Baloo 2"}[data-lang=ar] #hud b{direction:ltr;unicode-bidi:isolate}
+/* yükseltme: üst yarıda bütün roket görünür, liste kayar */
+.sh.ups{height:52%;max-height:none;padding-top:16px;padding-bottom:22px;overscroll-behavior:contain}.sh.ups .sub{margin:1px 0 8px}#L .rw.kd{box-shadow:inset 0 0 0 2px #5fd4ff;background:linear-gradient(100deg,#2b45a8,var(--pan2))}</style></head>
 <body><div id="game">
   <div id="load">Yükleniyor…</div>
   <canvas id="gl"></canvas>
@@ -506,7 +508,7 @@ html,body{overflow:hidden;background:#070a26}body{display:block;position:fixed;i
     LB_DEC: 12.5, HOLD_VS: 2.2,                             // erken ateşlenen iniş yanışında tutulan iniş hızı
     // hangar yükseltmeleri ve kargo bunları her seferden önce ayarlar (1 = yükseltmesiz)
     MAN_LEAN: .34, MAN_THR: .92,            // elle inişte en çok eğim ve motorun itiş payı
-    ACCM: 1, ZW: 1, FUELM: 1, HKM: 1
+    ACCM: 1, ZW: 1, MOT: 1, FUELM: 1, HKM: 1
   };
   C.KA = C.G / C.VT_AX ** 2; C.KN = C.G / C.VT_N ** 2;
 
@@ -658,13 +660,13 @@ html,body{overflow:hidden;background:#070a26}body{display:block;position:fixed;i
     if (a.mode === 'boom' || a.mode === 'done') return;
     if (a.mode === 'burn') {
       a.bt += dt; a.bar = Math.min(1, a.bt / C.DUR[a.i]); a.sway *= Math.exp(-dt / C.SWAY_T);
-      a.V += C.ACC[a.i] * C.ACCM * (1 - C.SWAY_LOSS * a.sway) * dt;   // yalpalayan roket itişinin bir kısmını kaybeder
+      a.V += C.ACC[a.i] * (a.i ? C.ACCM : C.ACCM * C.MOT) * (1 - C.SWAY_LOSS * a.sway) * dt;   // yalpalayan roket itişinin bir kısmını kaybeder
       if (inp.tap) {
         inp.tap = false;
         const q = grade(a.bar, a.z);
         s.combo = GOODQ(q) ? Math.min(C.COMBO_MAX, s.combo + 1) : 0;
         const mult = 1 + C.COMBO_K * Math.max(0, s.combo - 1);
-        const dv = C.KICK[q] * mult * C.ACCM; a.V += dv; a.sway = Math.max(a.sway, C.SWAY[q]); a.hits.push(q);
+        const dv = C.KICK[q] * mult * (a.i ? C.ACCM : C.ACCM * C.MOT); a.V += dv; a.sway = Math.max(a.sway, C.SWAY[q]); a.hits.push(q);
         const coin = Math.round(C.COIN[q] * mult); s.coins += coin;
         s.ev.push({ t: 'hit', q, i: a.i, coin, combo: s.combo, ring: 'asc', dv });
         if (a.i === 0) startBooster(s, q);
@@ -1278,34 +1280,39 @@ if (typeof module !== 'undefined') module.exports = Eco;</script><script>// PROT
 const Rules = (() => {
   // ad, başladığı yükseklik (km), teslimat katı
   const PLANETS = { yosun: [1000, 1.5], kumul: [4000, 1.7], buzul: [6500, 1.9], mantar: [8000, 2.1], koz: [9500, 2.4], halka: [11000, 2.7], pamuk: [12500, 3], disli: [14500, 3.4], kristal: [16500, 3.8], ay: [19000, 4.5] };
-  // fiyat, halka ve iniş coini çarpanı, itiş, astronot yeri, malzeme yeri
-  const ROCKETS = { serce: [0, 1, 1, 2, 2], atmaca: [900, 1.25, 1.15, 3, 4], kartal: [2500, 1.6, 1.3, 4, 6], albatros: [6000, 2, 1.5, 6, 9], kondor: [14000, 2.5, 1.7, 8, 13], anka: [30000, 3.2, 1.95, 10, 18] };
-  const UPS = ['motor', 'saat', 'yakit', 'isi', 'ayak', 'bolme'], UCOST = [200, 500, 1100, 2500, 5500];
+  // fiyat, halka ve iniş coini çarpanı, itiş, astronot yeri, malzeme yeri, geldiği kademe sayısı, yükseltme fiyatı katı
+  const ROCKETS = { serce: [0, 1, 1, 2, 2, 3, .6], atmaca: [900, 1.25, 1.15, 3, 4, 3, .8], kartal: [2500, 1.6, 1.3, 4, 6, 4, 1], albatros: [6000, 2, 1.5, 6, 9, 4, 1.4], kondor: [14000, 2.5, 1.7, 8, 13, 5, 2], anka: [30000, 3.2, 2.2, 10, 18, 5, 3] };
+  const UPS = ['kademe', 'motor', 'saat', 'yakit', 'isi', 'ayak', 'bolme'], UCOST = [150, 350, 700, 1400, 2800], KCOST = { 4: 250, 5: 600, 6: 1200, 7: 2400 }, KMAX = 7;   // KCOST: o kademeye çıkmanın fiyatı
   const PACKS = { c1: [2000, '$0,99'], c2: [7000, '$2,99'], c3: [18000, '$6,99'], c4: [45000, '$14,99'] };
   const T = {
-    ASTRO: 12, CRATE: 5, MOTOR: .06, CLOCK: .1, FUEL: .1, HEAT: .1, LEGS: .1,   // birim fiyat ve seviye başına etki
+    ASTRO: 12, CRATE: 5, MOTOR: .2, CLOCK: .1, FUEL: .1, HEAT: .1, LEGS: .1,   // birim fiyat ve seviye başına etki
     BASE_A: 30, BASE_M: 60, BASE_PAY: 400, FINAL: 5000, START: 100,
     AD_COIN: 370, AD_DAY: 5, BANNER_AFTER: 3, OFF_H: 8, OFF_RATE: 1,
     DAILY: [100, 150, 200, 300, 400, 500, 1000], MANUAL: 2,                     // elle inişte iniş coininin katı
-    GOOD_ALT: 8700, ALT_K: 450                                                  // iyi bir uçuşun Serçe ile yüksekliği ve itişle artışı (ölçüldü)
+    GOOD_ALT: { 3: 1960, 4: 3100, 5: 4330, 6: 5690, 7: 7430 }, GOOD_MOT: { 3: 1130, 4: 1330, 5: 1750, 6: 1920, 7: 2150 }   // iyi oyuncunun itiş 1 ile yüksekliği ve ilk itici iki kat güçlüyken artışı (ölçüldü)
   };
   const PK = Object.keys(PLANETS), RKS = Object.keys(ROCKETS), HOUR = 36e5;
+  const freshUp = r => ({ kademe: ROCKETS[r][5], motor: 0, saat: 0, yakit: 0, isi: 0, ayak: 0, bolme: 0 });
+  const ups = (s, r = s.rocket) => s.ups[r];                                   // yükseltmeler her rokette ayrıdır
   const fresh = () => ({
-    v: 1, coin: T.START, best: 0, week: 0, side: 'moon', rocket: 'serce', own: { serce: 1 }, up: Object.fromEntries(UPS.map(k => [k, 0])),
+    v: 2, coin: T.START, best: 0, week: 0, side: 'moon', rocket: 'serce', own: { serce: 1 }, ups: Object.fromEntries(RKS.map(r => [r, freshUp(r)])),
     st: { flights: 0, boom: 0 }, pl: Object.fromEntries(PK.map(k => [k, { a: 0, m: 0, n: 0, built: false }])), load: { a: 2, m: 2 },
     noads: false, day: { i: 0, d: '' }, ad: { n: 0, d: '' }, acc: '', assist: true, set: { snd: true, mus: true, vib: true, bell: false }, lang: 'tr', pend: 0, pendN: 0, off: false, cap: false, seen: {}, last: 0
   });
-  const cap = (s, r = s.rocket) => ({ a: ROCKETS[r][3] + s.up.bolme, m: ROCKETS[r][4] + 2 * s.up.bolme });
+  const cap = (s, r = s.rocket) => ({ a: ROCKETS[r][3] + ups(s, r).bolme, m: ROCKETS[r][4] + 2 * ups(s, r).bolme });
   const cost = (a, m) => Math.max(0, a - 1) * T.ASTRO + m * T.CRATE;           // ilk astronot bedava
   const worth = (a, m) => a * T.ASTRO + m * T.CRATE;
   const payout = (k, a, m) => Math.round(worth(a, m) * PLANETS[k][1]);
   const planetAt = alt => PK.filter(k => alt >= PLANETS[k][0]).pop() || PK[0];
   // yükü kapasiteye ve cüzdana sığdırır; astronot önceliklidir
   function fit(s, a, m) { const c = cap(s); a = Math.max(1, Math.min(c.a, a)); m = Math.max(0, Math.min(c.m, m)); while (cost(a, m) > s.coin && m > 0) m--; while (cost(a, m) > s.coin && a > 1) a--; return { a, m }; }
-  const mods = s => ({ th: ROCKETS[s.rocket][2] * (1 + T.MOTOR * s.up.motor), zw: 1 + T.CLOCK * s.up.saat, fuel: 1 + T.FUEL * s.up.yakit, heat: 1 - T.HEAT * s.up.isi, legs: 1 + T.LEGS * s.up.ayak });
-  const goodAlt = th => T.GOOD_ALT * th + (th - 1) * T.ALT_K;
-  const nextUp = (s, k) => s.up[k] < 5 ? UCOST[s.up[k]] : null;
-  function buyUp(s, k) { const c = nextUp(s, k); if (c === null || s.coin < c) return false; s.coin -= c; s.up[k]++; return true; }
+  // uçuş ayarları: itiş rokete aittir, motor yalnız ilk ayrılan iticiyi (mot) güçlendirir
+  const mods = s => { const u = ups(s); return { n: u.kademe, th: ROCKETS[s.rocket][2], mot: 1 + T.MOTOR * u.motor, zw: 1 + T.CLOCK * u.saat, fuel: 1 + T.FUEL * u.yakit, heat: 1 - T.HEAT * u.isi, legs: 1 + T.LEGS * u.ayak }; };
+  const goodAlt = (s, r = s.rocket, n = ups(s, r).kademe) => ROCKETS[r][2] * (T.GOOD_ALT[n] + T.GOOD_MOT[n] * T.MOTOR * ups(s, r).motor);
+  const price = (r, v) => Math.round(v * ROCKETS[r][6] / 10) * 10;
+  function nextUp(s, k, r = s.rocket) { const l = ups(s, r)[k]; return k === 'kademe' ? l < KMAX ? price(r, KCOST[l + 1]) : null : l < UCOST.length ? price(r, UCOST[l]) : null; }
+  const UPG_SUM = (r, a, b) => { let v = 0; for (let i = a + 1; i <= b; i++) v += price(r, KCOST[i]); return v; };
+  function buyUp(s, k) { const c = nextUp(s, k); if (c === null || s.coin < c) return false; s.coin -= c; ups(s)[k]++; return true; }
   function buyRocket(s, k) { const c = ROCKETS[k][0]; if (s.own[k] || s.coin < c) return false; s.coin -= c; s.own[k] = 1; s.rocket = k; return true; }
   // kalkış: yük ücreti düşer. İlk uçuşun yükü hediyedir.
   function start(s, a, m) { const q = fit(s, a, m), free = s.st.flights === 0, c = free ? 0 : cost(q.a, q.m); s.coin -= c; s.load = { a: q.a, m: q.m }; s.st.flights++; return { ...q, cost: c, rocket: s.rocket }; }
@@ -1335,9 +1342,12 @@ const Rules = (() => {
   // sıradaki hedef: üssü en çok ilerlemiş gezegen
   function goal(s) { const l = PK.filter(k => s.pl[k].n && !s.pl[k].built); if (!l.length) return null; const f = k => s.pl[k].a / T.BASE_A + s.pl[k].m / T.BASE_M; return l.sort((x, y) => f(y) - f(x))[0]; }
   const banner = s => !s.noads && s.st.flights >= T.BANNER_AFTER;
-  // eski ya da bozuk kayıt eksik alanla gelirse tamamlar
-  function revive(o) { if (!o || o.v !== 1) return null; const f = fresh(), g = { ...f, ...o }; for (const k of ['up', 'pl', 'st', 'set', 'own', 'load', 'day', 'ad', 'seen']) g[k] = { ...f[k], ...(o[k] || {}) }; return ROCKETS[g.rocket] && Number.isFinite(g.coin) ? g : null; }
-  return { PLANETS, ROCKETS, UPS, UCOST, PACKS, T, PK, RKS, fresh, cap, cost, worth, payout, planetAt, fit, mods, goodAlt, nextUp, buyUp, buyRocket, start, finish, double, rescue, online, adCoin, adLeft, adTake, crew, away, dailyReady, daily, goal, banner, revive };
+  // eksik alanı tamamlar. Eski kayıttaki ortak yükseltmeler yalnız seçili rokete geçer.
+  function revive(o) {
+    if (!o || o.v !== 1 && o.v !== 2) return null; const f = fresh(), g = { ...f, ...o, v: 2 }; for (const k of ['pl', 'st', 'set', 'own', 'load', 'day', 'ad', 'seen']) g[k] = { ...f[k], ...(o[k] || {}) }; if (!ROCKETS[g.rocket] || !Number.isFinite(g.coin)) return null;
+    g.ups = Object.fromEntries(RKS.map(r => [r, { ...f.ups[r], ...((o.ups || {})[r] || {}) }])); if (o.v === 1) Object.assign(g.ups[g.rocket], o.up || {}); delete g.up; return g;
+  }
+  return { PLANETS, ROCKETS, UPS, UCOST, KMAX, UPG_SUM, ups, PACKS, T, PK, RKS, fresh, cap, cost, worth, payout, planetAt, fit, mods, goodAlt, nextUp, buyUp, buyRocket, start, finish, double, rescue, online, adCoin, adLeft, adTake, crew, away, dailyReady, daily, goal, banner, revive };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;</script>
 <script>{
@@ -2297,7 +2307,7 @@ function updateWorld(dt, t) {
   rFlame.visible = rTrail.visible = !!burning;
   if (burning) {
     rFlame.position.y = RY[Math.min(a.i, C.N - 1)];
-    boostT = Math.max(0, boostT - dt); const k = (a.i ? .85 : 1.25) * (1 + .06 * G.up.motor) * (1 + .35 * Math.min(1, boostT)); rFlame.scale.set(k, R(.85, 1.2) * k * (1 + Math.min(1.2, a.V * .06)) * (1 + Math.min(1, boostT)), k);
+    boostT = Math.max(0, boostT - dt); const k = (a.i ? .85 : 1.25 * (1 + .12 * Rules.ups(G).motor)) * (1 + .35 * Math.min(1, boostT)); rFlame.scale.set(k, R(.85, 1.2) * k * (1 + Math.min(1.2, a.V * .06)) * (1 + Math.min(1, boostT)), k);
     if (ry < 3000 && Math.random() < .7) puff(tmpV.set(R(-1, 1), ry + RY[a.i] - 4, R(-1, 1)), tmpV2.set(R(-6, 6), -30, R(-6, 6)), a.i ? 2 : 3.5, WORLDS[world].dust);
     const tl = 12 + Math.min(190, a.V * 16); rTrail.scale.set(k, tl, k); rTrail.position.y = rFlame.position.y - 5 - tl / 2;
     if (ry < 60 && Math.random() < .9) { const q = R(0, 6.283); puff(tmpV.set(Math.cos(q) * 8, 2, Math.sin(q) * 8), tmpV2.set(Math.cos(q) * 34, 3, Math.sin(q) * 34), 4.5, WORLDS[world].dust); }
@@ -3596,12 +3606,31 @@ const ALT = v => { let i = -1; while (i < 9 && v >= PL[PLK[i + 1]][1]) i++; cons
 
 // PROTOTYPE - NOT FOR PRODUCTION
 // ---------- canlı sahneler: roket önbelleği, gezegen inişi, uçuşta geçen gezegenler ----------
-const RKC = {}, BSC = {};
-setRocket = function () {
-  const q = RKC[LK] || (RKC[LK] = lRocket(LK).userData); while (rocket.children.length) rocket.remove(rocket.children[0]);
-  RST = q.st; nose = q.nose; RY = []; let y = 0; for (const s of RST) { RY.push(y); s.visible = true; s.position.set(0, y, 0); y += s.userData.h; rocket.add(s); }
-  nose.position.y = y; rocket.add(nose, rFlame, rTrail); TOPY = y + nose.userData.h; setBooster();
+const RKC = {}, BSC = {}, NTOP = { serce: 11.5, atmaca: 16.8, kartal: 15.4, albatros: 14.8, kondor: 16.4, anka: 18.2 }, MODH = MH + GP;   // NTOP: burnun boyu, MODH: bir kademenin boyu
+let NFIX = 0;                                            // sıfır değilse roket kayıttaki değil bu kademe sayısıyla çizilir
+const stagesOf = k => NFIX || Rules.ups(G, k).kademe, fullH = k => LR[k].body + 2.2 + 6 * MODH + NTOP[k];
+// roketin boyu kademe sayısıyla büyür
+lRocket = function (kind, n = stagesOf(kind)) {
+  const g = new THREE.Group(), r = LR[kind].r, st = [lBooster(kind)]; for (let i = 1; i < n; i++) st.push(lModule(kind, i, r * LTAPER(i))); let y = 0; for (const s of st) { s.position.y = y; y += s.userData.h; g.add(s); }
+  const t = lNose(kind, r * LTAPER(n - 1)); t.position.y = y; g.add(t); g.userData = { h: y + t.userData.h, st, nose: t }; return g;
 };
+// kartlardaki roket resmi: bütün kademeler aynı ölçekte durur, büyüme görünür
+function rk(kind, w, h, o = {}) { const n = stagesOf(kind), H = fullH(kind), d = (7 - n) * MODH; return ri(kind, w, h, { ...o, n, k: (o.k ?? 1) * (H / 2 + 4) / ((H - d) / 2 + 4), py: d / 2 }); }
+// yükseltme satırındaki resim: sıradaki kademenin kendisi
+const MDI = {};
+function modImg(kind, i) {
+  const id = kind + i; if (MDI[id]) return MDI[id]; const s = new THREE.Scene(), g = lModule(kind, i, LR[kind].r); s.add(new THREE.HemisphereLight(0xe4eaff, 0x4a3f7a, .6)); const a = new THREE.DirectionalLight(0xfff4e0, .9); a.position.set(-40, 60, 60); s.add(a); g.rotation.y = -.35; g.position.y = -2; s.add(g);
+  const c = new THREE.PerspectiveCamera(16, 1, 1, 200); c.position.set(0, 9, 36); c.lookAt(0, 0, 0); return MDI[id] = shot(s, c, 116, 116);
+}
+setRocket = function () {
+  const id = LK + stagesOf(LK), q = RKC[id] || (RKC[id] = lRocket(LK).userData); while (rocket.children.length) rocket.remove(rocket.children[0]);
+  RST = q.st; nose = q.nose; RY = []; let y = 0; for (const s of RST) { RY.push(y); s.visible = true; s.position.set(0, y, 0); y += s.userData.h; rocket.add(s); }
+  nose.position.y = y; rocket.add(nose, rFlame, rTrail); TOPY = y + nose.userData.h; setBooster(); armFit();
+};
+// kaptan köprüsü burnun hizasına iner, ona çok yaklaşan alt kol gizlenir
+const ARMS = padG.children.filter(m => Math.abs(m.position.x + 10) < .1 && Math.abs(m.position.y - 50) < 1), ARM2 = padG.children.filter(m => m.position.y === 37 && m.position.x > -14 && m.position.x < 0 && !m.position.z);
+for (const m of ARMS) m.userData.y0 = m.position.y;
+function armFit() { const y = Math.min(50, TOPY - 7); for (const m of ARMS) m.position.y = m.userData.y0 - 50 + y; for (const m of ARM2) m.visible = y - 37 > 5; }
 setBooster = function () { if (bBody) booster.remove(bBody); bBody = BSC[LK] || (BSC[LK] = lBooster(LK, true)); bBody.scale.setScalar(1.35); booster.add(bBody); for (const l of legs) l.visible = false; for (const f of gfins) f.visible = false; };
 
 // ---------- arka plan: BG her karede çizer, aynı anahtar yeniden kurulmaz ----------
@@ -3609,9 +3638,17 @@ let BG = null, BGK = '';
 function bg(key, make) { if (BGK === key) return; BGK = key; BG = null; BG = make ? make() : null; }
 function bgPad(kind, o = {}) {
   const p = { pos: [21, 16, 192], at: [0, 23.5, 0], yaw: -.12, ...o };
-  bg('pad' + kind + JSON.stringify(o), () => { padView(kind, p); return (dt, t) => { camH.position.set(p.pos[0] + Math.sin(t * .3) * p.pos[2] * .022, p.pos[1] + Math.sin(t * .23) * .8, p.pos[2]); camH.lookAt(...p.at); if (nose) nose.userData.lamp.visible = t % 1.1 < .55; if (fullView(camH)) R3.render(scene, camH); }; });
+  bg('pad' + kind + (o.n || stagesOf(kind)) + JSON.stringify(o), () => { NFIX = o.n || 0; padView(kind, p); NFIX = 0; return (dt, t) => { camH.position.set(p.pos[0] + Math.sin(t * .3) * p.pos[2] * .022, p.pos[1] + Math.sin(t * .23) * .8, p.pos[2]); camH.lookAt(...p.at); if (nose) nose.userData.lamp.visible = t % 1.1 < .55; if (fullView(camH)) R3.render(scene, camH); }; });
 }
-function bgHangar(kind, o) { bg('hangar' + kind + JSON.stringify(o), () => (dt, t) => hangarView(kind, { ...o, yaw: (o.yaw ?? -.35) + Math.sin(t * .35) * .22 })); }
+// hangar: grow verilirse son kademe yerine otururken burun yukarı kalkar
+let hOn = null; const HRC = {}, FOG0 = [HS.fog.near, HS.fog.far];
+function bgHangar(kind, o, grow = false) {
+  const n = stagesOf(kind); bg('hangar' + kind + n + JSON.stringify(o), () => {
+    const g = HRC[kind + n] || (HRC[kind + n] = lRocket(kind)), q = g.userData, top = q.nose.userData.yy ??= q.nose.position.y, last = q.st[n - 1]; let u = grow ? 0 : 1; if (hOn) HS.remove(hOn); hOn = g; g.position.y = 2.7; HS.add(g);
+    const put = () => { const e = u < 1 ? 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2) : 1; last.scale.set(.6 + .4 * e, Math.max(.01, e), .6 + .4 * e); q.nose.position.y = top - MODH * (1 - e); }; put();
+    return (dt, t) => { if (u < 1) { u = Math.min(1, u + dt / .75); put(); } hSpot.ring.scale.setScalar(1 + .18 * Math.sin(Math.min(1, u) * Math.PI)); g.rotation.y = (o.yaw ?? -.35) + Math.sin(t * .35) * .22; const d = o.d ?? 128; HS.fog.near = FOG0[0] + Math.max(0, d - 205); HS.fog.far = FOG0[1] + Math.max(0, d - 205); HC.position.set(o.x ?? 0, o.cy ?? 15, d); HC.lookAt(0, o.y ?? 28, 0); HC.fov = o.fov ?? 30; gl2(HS, HC); };
+  });
+}
 function bgMoon() { bg('moon', () => { moonView(); return (dt, t) => { camH.position.set(640 + Math.sin(t * .25) * 3, 14, 800); camH.lookAt(640.5, 21.5, 690); if (fullView(camH)) R3.render(scene, camH); }; }); }
 
 // ---------- gezegen sahnesi: ekrandaki görüntünün hareketli hali ----------
@@ -3708,17 +3745,22 @@ Rampada|On the pad|على المنصة
 Seç|Select|اختر
 Kazanç x#|Earnings x#|الأرباح x#
 İyi bir uçuşta @ gezegenine kadar çıkar.|A good flight reaches @.|الرحلة الجيدة تصل إلى @.
+İyi bir uçuşta @ gezegenine kadar çıkar. # kademeye kadar büyür.|A good flight reaches @. Grows up to # stages.|الرحلة الجيدة تصل إلى @. يكبر حتى # مراحل.
 astronot yeri|astronaut seats|مقاعد الرواد
 malzeme yeri|crate slots|أماكن الصناديق
 itiş|thrust|الدفع
-RAMPADA|ON THE PAD|على المنصة
+YÜKSELT|UPGRADE|ترقية
 Bu roketle uçuyorsun|You fly this rocket|أنت تطير بهذا الصاروخ
 RAMPAYA ÇIKAR|MOVE TO THE PAD|انقله إلى المنصة
 Satın al ve rampaya çıkar|Buy and move to the pad|اشترِه وانقله إلى المنصة
 # coin eksik, mağazaya bak|# coins short, visit the shop|تنقصك # عملة، زر المتجر
-Yükseltmeler|Upgrades|الترقيات
+@ yükseltmeleri|@ upgrades|ترقيات @
+Yalnız bu roket için geçerli. İyi bir uçuş:|For this rocket only. A good flight:|لهذا الصاروخ فقط. الرحلة الجيدة:
+Roket büyür ve daha yükseğe çıkar|The rocket grows and flies higher|يكبر الصاروخ ويصل أعلى
+@ artık # kademeli!|@ now has # stages!|أصبح لدى @ عدد # مراحل!
+kademe|stages|مراحل
 Motor|Engine|المحرك
-Her kademede daha çok itiş|More thrust in every stage|دفع أقوى في كل مرحلة
+İlk ayrılan itici daha güçlü iter|The first booster pushes harder|المعزّز الأول يدفع بقوة أكبر
 Zamanlama bilgisayarı|Timing computer|حاسوب التوقيت
 İyi, harika ve mükemmel dilimleri genişletir|Widens the good, great and perfect zones|يوسّع مناطق جيد ورائع ومثالي
 İniş yakıtı|Landing fuel|وقود الهبوط
@@ -3728,7 +3770,7 @@ Atmosfere girişte daha az ısınma|Less heat on re-entry|حرارة أقل عن
 İniş takımı|Landing gear|أرجل الهبوط
 Sert inişi affeder|Forgives hard landings|تتحمّل الهبوط القاسي
 Yük bölmesi|Cargo bay|حجرة الحمولة
-Kademe başına +# astronot, +# malzeme|+# astronaut, +# crates per level|+# رائد و+# صندوق لكل مستوى
+Seviye başına +# astronot, +# malzeme|+# astronaut, +# crates per level|+# رائد و+# صندوق لكل مستوى
 Tam|Max|الأقصى
 Roketi yükle|Load the rocket|حمّل الصاروخ
 Tam doldur|Fill up|املأ الكل
@@ -4031,7 +4073,8 @@ const top_ = (t, coin) => `<div class="bar1"><span class="bk"${A('back')} aria-l
 const btn = (t, s, a, k = '', c = '') => `<div class="big2 ${c}"${a ? A(a, k) : ''}>${t}${s ? `<small>${s}</small>` : ''}</div>`;
 const modal = (h, st = '') => `${sT()}<div class="dimr"></div><div class="md"${st ? ` style="${st}"` : ''}>${h}</div>`;
 const full = (h, c = '') => `<div class="full ${c}">${h}</div>${sT()}`;
-const canUp = () => UPS.some(q => { const c = Rules.nextUp(G, upK(q)); return c !== null && c <= G.coin; }), canRk = () => LKEYS.some(k => !G.own[k] && RK[k][0] <= G.coin);
+const UPL = [['kademe', 'Kademe', 'Roket büyür ve daha yükseğe çıkar'], ...UPS.map(q => [upK(q), q[1], q[2]])]; UPL[1][2] = 'İlk ayrılan itici daha güçlü iter'; UPL[6][2] = 'Seviye başına +1 astronot, +2 malzeme';
+const canUp = () => Rules.UPS.some(k => { const c = Rules.nextUp(G, k); return c !== null && c <= G.coin; }), canRk = () => LKEYS.some(k => !G.own[k] && RK[k][0] <= G.coin);
 const nav = () => `<div class="nav">${[['rocket', 'Roketler', 'roketler', canRk()], ['hangar', 'Yükselt', 'yukselt', canUp()], ['cup', 'Sıralama', 'siralama', 0], ['shop', 'Mağaza', 'magaza', 0]].map(q => `<div${A('go', q[2])}>${ico(q[0])}${q[1]}${q[3] ? '<em>!</em>' : ''}</div>`).join('')}</div>`;
 const homeBg = k => bgPad(k || G.rocket);
 const goalBox = () => {
@@ -4040,25 +4083,28 @@ const goalBox = () => {
   const p = G.pl[k], a = p.a < 30, v = a ? p.a / 30 : p.m / 60; return `<div class="goal"${A('planet', k)}><img src="${PI(k)}" style="width:42px;height:42px;margin:-3px 0" alt=""><div><b>${PL[k][0]} üssünü kur</b><span class="pb"><i style="width:${v * 100}%"></i></span></div><small>${a ? `${p.a}/30 ${ico('astr')}` : `${p.m}/60 ${ico('box')}`}</small></div>`;
 };
 const cap_ = () => { const c = Rules.cap(G); return `${LR[G.rocket].ad}: ${c.a} astronot, ${c.m} malzeme yeri`; };
-const chkRow = (t, s, r, k, v, i) => `<div class="rw"${A('pick', i)} style="text-align:left;${pick === i ? 'box-shadow:inset 0 0 0 3px #4ee07a' : ''}"><img src="${ri(k, 60, 110, { tilt: -.2 })}" style="width:44px;height:80px;margin:0" alt=""><div><b>${t}</b><small>${s}<br>${r}</small><span style="display:flex;align-items:center;gap:5px;font:400 17px 'Russo One';margin-top:3px"><span class="coin s"></span>${v}</span></div><span class="chk ${pick === i ? 'on' : ''}"></span></div>`;
-const CLOUD = () => { const s = Rules.fresh(); Object.assign(s, { coin: 3480, best: 14820, week: 13260, rocket: 'albatros', own: { serce: 1, atmaca: 1, kartal: 1, albatros: 1 } }); Object.assign(s.up, { motor: 3, saat: 2, yakit: 2, isi: 1, ayak: 1, bolme: 2 }); s.st.flights = 142; const n = { yosun: [30, 60], kumul: [30, 60], buzul: [18, 34], mantar: [9, 14], koz: [6, 10] }; for (const k in n) s.pl[k] = { a: n[k][0], m: n[k][1], n: 7, built: n[k][0] === 30 }; return s; };
+const chkRow = (t, s, r, k, v, i) => { const o = `<div class="rw"${A('pick', i)} style="text-align:left;${pick === i ? 'box-shadow:inset 0 0 0 3px #4ee07a' : ''}"><img src="${NFIX = k === 'albatros' && i === 0 ? 6 : 0, rk(k, 60, 110, { tilt: -.2 })}" style="width:44px;height:80px;margin:0" alt=""><div><b>${t}</b><small>${s}<br>${r}</small><span style="display:flex;align-items:center;gap:5px;font:400 17px 'Russo One';margin-top:3px"><span class="coin s"></span>${v}</span></div><span class="chk ${pick === i ? 'on' : ''}"></span></div>`; NFIX = 0; return o; };
+const CLOUD = () => { const s = Rules.fresh(); Object.assign(s, { coin: 3480, best: 14820, week: 13260, rocket: 'albatros', own: { serce: 1, atmaca: 1, kartal: 1, albatros: 1 } }); Object.assign(s.ups.albatros, { kademe: 6, motor: 3, saat: 2, yakit: 2, isi: 1, ayak: 1, bolme: 2 }); s.st.flights = 142; const n = { yosun: [30, 60], kumul: [30, 60], buzul: [18, 34], mantar: [9, 14], koz: [6, 10] }; for (const k in n) s.pl[k] = { a: n[k][0], m: n[k][1], n: 7, built: n[k][0] === 30 }; return s; };
 // sıralamadaki öteki oyuncular örnektir
 const TOPL = [['Deniz', 'TR', 44210, '#ff7a2e'], ['Yuki', 'JP', 41870, '#3f8bff'], ['Lucas', 'BR', 39640, '#35c867'], ['Amira', 'EG', 38120, '#a45cff'], ['Noah', 'DE', 36905, '#ff5a6e'], ['Sofia', 'ES', 35480, '#ffb52e'], ['Mia', 'US', 34310, '#12b8a6']];
 
 const SCN = {
-  acilis: () => { bgPad('anka', { pos: [30, 6, 158], at: [2, 40, 0], fov: 36, yaw: .1 }); return `<div style="position:absolute;inset:0;background:linear-gradient(rgba(12,22,84,.72),rgba(12,22,84,0) 42%,rgba(8,12,50,.0) 70%,rgba(8,12,50,.86))"></div>${sT()}<div style="position:absolute;left:0;right:0;top:96px">${LOGO}</div><div style="position:absolute;left:58px;right:58px;bottom:74px;text-align:center;font-weight:800;font-size:17px">Rampa hazırlanıyor<span class="pb y" style="height:14px;border-radius:7px;margin-top:9px"><i id="ldb" style="width:4%"></i></span></div>`; },
+  acilis: () => { bgPad('anka', { n: 7, pos: [30, 6, 158], at: [2, 40, 0], fov: 36, yaw: .1 }); return `<div style="position:absolute;inset:0;background:linear-gradient(rgba(12,22,84,.72),rgba(12,22,84,0) 42%,rgba(8,12,50,.0) 70%,rgba(8,12,50,.86))"></div>${sT()}<div style="position:absolute;left:0;right:0;top:96px">${LOGO}</div><div style="position:absolute;left:58px;right:58px;bottom:74px;text-align:center;font-weight:800;font-size:17px">Rampa hazırlanıyor<span class="pb y" style="height:14px;border-radius:7px;margin-top:9px"><i id="ldb" style="width:4%"></i></span></div>`; },
   giris: () => { bgPad('serce', { pos: [16, 10, 176], at: [0, 27, 0] }); return `<div class="dimr" style="background:linear-gradient(rgba(12,22,84,.55),rgba(12,22,84,0) 30%)"></div>${sT()}<div style="position:absolute;left:0;right:0;top:72px;transform:scale(.8)">${LOGO}</div><div class="sh"><h2 class="t c">Hoş geldin, Kaptan</h2><p class="sub c">Hemen oyna, hesabını istediğin zaman bağla.</p>${btn('Misafir olarak oyna', '', 'guest').replace('class="big2 "', 'class="big2" style="margin-top:16px"')}<div class="lg"${A('login', 'google')} style="background:#fff;color:#1f1f1f;margin-top:19px">${GSVG}Google ile devam et</div><div class="lg"${A('login', 'apple')} style="background:#000;color:#fff">${ASVG}Apple ile giriş yap</div><p class="fo">Devam ederek <u${A('soon')}>Kullanım Koşulları</u> ve <u${A('soon')}>Gizlilik Politikası</u>nı kabul edersin.</p></div>`; },
   hangar: () => {
     homeBg(); const d = Rules.dailyReady(G, today()), far = PLK.filter(k => G.pl[k].n).pop() || 'mantar', t = nb() ? 'top:112px' : '';
     return `${sT()}${ban()}${hd()}${G.off ? `<div class="toast" style="top:${nb() ? 108 : 162}px">${ico('wifi')}<span><b>İnternet yok, uçmaya devam!</b><br>Kazancın saklanır, bağlantı gelince eklenir.</span></div>` : `<div class="side l" style="${t}"><div class="sq"${A('go', 'gunluk')}><span>${im('hediye')}</span>Günlük ödül${d ? '<em>1</em>' : ''}</div><div class="sq"${A('go', 'gezegenler')}><span><img src="${PI(far)}" alt=""></span>Gezegenler</div></div><div class="side r" style="${t}">${Rules.adLeft(G, today()) ? `<div class="sq"${A('go', 'odullu')}><span>${im('c1')}</span>Reklam izle +${fmt(Rules.adCoin(G))}</div>` : ''}</div>`}<div class="bot">${goalBox()}${btn('YÜKLE VE UÇ', cap_(), 'go', 'yukle')}${nav()}</div>`;
   },
-  roketler: () => { bg('', null); const nx = LKEYS.find(k => !G.own[k]); return `<div class="full ${nb() ? '' : 'nb'}">${top_('Roketler', 1)}<div class="cards">${LKEYS.map(k => { const [p, m, a, y] = RK[k], own = G.own[k], sel = k === G.rocket; return `<div class="cd ${sel ? 'sel' : ''}"${A('rocket', k)}>${sel ? '<span class="tagx">Seçili</span>' : ''}<span class="mul">${x1(m)}</span><img src="${ri(k, 160, 316, { tilt: -.14, k: 1.04 })}" alt=""><b>${LR[k].ad}</b><small class="cap">${ico('astr')}${a} ${ico('box')}${y}</small>${own ? `<span class="pr ${sel ? 'd' : 'b'}"${sel ? '' : A('select', k)}>${sel ? 'Rampada' : 'Seç'}</span>` : `<span class="pr ${k === nx || p <= G.coin ? '' : 'd'}">${cn(p)}</span>`}</div>`; }).join('')}</div></div>${sT()}${ban()}`; },
-  roket: k => { bgHangar(k, { y: 19, d: 205, yaw: -.3, cy: 16 }); const [p, m, a, y] = RK[k], th = Rules.ROCKETS[k][2], g = Rules.planetAt(Rules.goodAlt(th * (1 + Rules.T.MOTOR * G.up.motor))), own = G.own[k], sel = k === G.rocket; return `${sT()}${hd({ nb: 1, bk: 1 })}<div class="sh"><div style="display:flex;align-items:center;justify-content:space-between"><h2 class="t">${LR[k].ad}</h2><span class="pr" style="background:var(--pan2);color:#ffd23f;box-shadow:none">Kazanç ${x1(m)}</span></div><p class="sub">İyi bir uçuşta ${PL[g][0]} gezegenine kadar çıkar.</p><div class="sts"><div><b>${a}</b>astronot yeri</div><div><b>${y}</b>malzeme yeri</div><div><b>+%${Math.round((th - 1) * 100)}</b>itiş</div></div>${own ? btn(sel ? 'RAMPADA' : 'RAMPAYA ÇIKAR', sel ? 'Bu roketle uçuyorsun' : '', 'select', k, sel ? 'd' : '') : G.coin >= p ? btn(`<span class="coin" style="width:27px;height:27px"></span> ${fmt(p)}`, 'Satın al ve rampaya çıkar', 'buyR', k) : btn(`<span class="coin" style="width:27px;height:27px"></span> ${fmt(p)}`, `${fmt(p - G.coin)} coin eksik, mağazaya bak`, 'go', 'magaza', 'd')}</div>`; },
-  yukselt: () => { bgHangar(G.rocket, { focus: [0, -3.5, 0], pos: [22, 15, 92], fov: 34, yaw: -.1 }); return `${sT()}${hd({ nb: 1, bk: 1 })}<div class="sh" style="padding-top:16px"><h2 class="t">Yükseltmeler</h2>${UPS.map(q => { const k = upK(q), l = G.up[k], c = Rules.nextUp(G, k), ok = c !== null && c <= G.coin; return `<div class="rw"${c === null ? '' : A('up', k)} style="padding:5px 10px;margin-top:7px">${im(q[0])}<div><b style="font-size:16px">${q[1]}</b><small style="font-size:12.8px">${q[2]}</small><span class="pp" style="margin-top:4px">${[0, 1, 2, 3, 4].map(i => `<i class="${i < l ? 'o' : i === l && ok ? 'n' : ''}"></i>`).join('')}</span></div><span class="pr ${ok ? '' : 'd'}" style="min-width:86px">${c === null ? 'Tam' : cn(c)}</span></div>`; }).join('')}</div>`; },
+  roketler: () => { bg('', null); const nx = LKEYS.find(k => !G.own[k]); return `<div class="full ${nb() ? '' : 'nb'}">${top_('Roketler', 1)}<div class="cards">${LKEYS.map(k => { const [p, m] = RK[k], { a, m: y } = Rules.cap(G, k), own = G.own[k], sel = k === G.rocket; return `<div class="cd ${sel ? 'sel' : ''}"${A('rocket', k)}>${sel ? '<span class="tagx">Seçili</span>' : ''}<span class="mul">${x1(m)}</span><img src="${rk(k, 160, 316, { tilt: -.14, k: 1.04 })}" alt=""><b>${LR[k].ad}</b><small class="cap">${ico('astr')}${a} ${ico('box')}${y} ${ico('up')}${stagesOf(k)}/7</small>${own ? `<span class="pr ${sel ? 'd' : 'b'}"${sel ? '' : A('select', k)}>${sel ? 'Rampada' : 'Seç'}</span>` : `<span class="pr ${k === nx || p <= G.coin ? '' : 'd'}">${cn(p)}</span>`}</div>`; }).join('')}</div></div>${sT()}${ban()}`; },
+  roket: k => { bgHangar(k, { y: 19, d: 205, yaw: -.3, cy: 16 }); const [p, m] = RK[k], { a, m: y } = Rules.cap(G, k), th = Rules.ROCKETS[k][2], n = stagesOf(k), g = Rules.planetAt(Rules.goodAlt(G, k)), own = G.own[k], sel = k === G.rocket; return `${sT()}${hd({ nb: 1, bk: 1 })}<div class="sh"><div style="display:flex;align-items:center;justify-content:space-between"><h2 class="t">${LR[k].ad}</h2><span class="pr" style="background:var(--pan2);color:#ffd23f;box-shadow:none">Kazanç ${x1(m)}</span></div><p class="sub">İyi bir uçuşta ${PL[g][0]} gezegenine kadar çıkar.${n < 7 ? ' 7 kademeye kadar büyür.' : ''}</p><div class="sts" style="grid-template-columns:repeat(4,1fr)"><div><b>${n}/7</b>kademe</div><div><b>${a}</b>astronot yeri</div><div><b>${y}</b>malzeme yeri</div><div><b>+%${Math.round((th - 1) * 100)}</b>itiş</div></div>${own ? sel ? btn('YÜKSELT', 'Bu roketle uçuyorsun', 'go', 'yukselt') : btn('RAMPAYA ÇIKAR', '', 'select', k) : G.coin >= p ? btn(`<span class="coin" style="width:27px;height:27px"></span> ${fmt(p)}`, 'Satın al ve rampaya çıkar', 'buyR', k) : btn(`<span class="coin" style="width:27px;height:27px"></span> ${fmt(p)}`, `${fmt(p - G.coin)} coin eksik, mağazaya bak`, 'go', 'magaza', 'd')}</div>`; },
+  yukselt: () => {
+    bgHangar(G.rocket, { y: -9, cy: 7, d: 340, yaw: -.3 }, grew); grew = false; const alt = Rules.goodAlt(G), u = Rules.ups(G);
+    return `${sT()}${hd({ nb: 1, bk: 1 })}<div class="sh ups"><h2 class="t">${LR[G.rocket].ad} yükseltmeleri</h2><p class="sub">Yalnız bu roket için geçerli. İyi bir uçuş: <b style="color:#ffd23f">${fmt(Math.round(alt / 10) * 10)} km</b></p>${UPL.map(([k, nm, ds]) => { const l = u[k], c = Rules.nextUp(G, k), ok = c !== null && c <= G.coin, st = k === 'kademe'; return `<div class="rw ${st ? 'kd' : ''}"${c === null ? '' : A('up', k)} style="padding:5px 10px;margin-top:7px">${st ? `<img src="${modImg(G.rocket, Math.min(6, l))}" alt="">` : im('u_' + k)}<div><b style="font-size:16px">${nm}${st ? ` ${l}/7` : ''}</b><small style="font-size:12.8px">${ds}</small><span class="pp" style="margin-top:4px">${Array.from({ length: st ? 7 : 5 }, (_, i) => `<i class="${i < l ? 'o' : i === l && ok ? 'n' : ''}"></i>`).join('')}</span></div><span class="pr ${ok ? '' : 'd'}" style="min-width:86px">${c === null ? 'Tam' : cn(c)}</span></div>`; }).join('')}</div>`;
+  },
   yukle: () => {
-    bgPad(G.rocket, { pos: [26, 74, 96], at: [0, 45, 0], fov: 34 }); const c = Rules.cap(G); draft = Rules.fit(G, draft ? draft.a : c.a, draft ? draft.m : c.m); const { a, m } = draft, full_ = a === c.a && m === c.m, free = !G.st.flights;
+    const dy = (stagesOf(G.rocket) - 7) * MODH; bgPad(G.rocket, { pos: [26, 74 + dy, 96], at: [0, 45 + dy, 0], fov: 34 }); const c = Rules.cap(G); draft = Rules.fit(G, draft ? draft.a : c.a, draft ? draft.m : c.m); const { a, m } = draft, full_ = a === c.a && m === c.m, free = !G.st.flights;
     const row = (k, n, v, mx, s) => `<div class="rw">${im(k)}<div><b>${n}</b><small>${s}</small></div><span class="stq"${A('dec', k)} aria-label="${n} azalt">−</span><span class="qn">${v}<em>/${mx}</em></span><span class="stq p"${A('inc', k)} aria-label="${n} artır">+</span></div>`;
-    const i0 = clamp(PLK.indexOf(Rules.planetAt(Rules.goodAlt(Rules.mods(G).th) * .82)) - 1, 0, 6);
+    const i0 = clamp(PLK.indexOf(Rules.planetAt(Rules.goodAlt(G) * .82)) - 1, 0, 6);
     return `${sT()}${ban()}${hd({ bk: 1 })}<div class="sh"><div style="display:flex;justify-content:space-between;align-items:center"><h2 class="t">Roketi yükle</h2><span class="pr ${full_ ? 'd' : 'b'}"${A('fill')} style="height:36px">Tam doldur</span></div>${row('astro', 'Astronot', a, c.a, 'İlki bedava, sonraki 12 coin')}${row('yuk', 'Malzeme', m, c.m, 'Sandık başına 5 coin')}<p class="sub" style="margin:13px 0 7px">İndiğin gezegen ne öder?</p><div class="pay">${[0, 1, 2, 3].map(i => PLK[i0 + i]).map(k => `<div><img src="${PI(k)}" alt="">${PL[k][0]}<b>${cn(Rules.payout(k, a, m))}</b></div>`).join('')}</div>${btn('KALKIŞ', free ? 'İlk yükün bizden' : `Yükleme gideri ${fmt(Rules.cost(a, m))} coin`, 'launch').replace('class="big2 "', 'class="big2" style="margin-top:15px"')}</div>`;
   },
   gezegenler: () => {
@@ -4088,7 +4134,7 @@ const SCN = {
   dil: () => { bg('', null); return full(`${top_('Dil')}<p class="sub" style="margin:-4px 0 12px">Oyun ilk açılışta telefonun dilini seçer.</p>${LNG.map(q => `<div class="rw"${A('lang', q[2])} style="padding:14px;${q[2] === G.lang ? 'box-shadow:inset 0 0 0 3px #4ee07a' : ''}"><span class="num" style="width:40px;height:30px;border-radius:8px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:14px">${q[1]}</span><div><b style="font-size:19px" class="notr">${q[0]}</b></div><span class="chk ${q[2] === G.lang ? 'on' : ''}"></span></div>`).join('')}<p class="fo">Sonraki güncellemede: 日本語, 한국어, Русский, Bahasa Indonesia, Italiano</p>`); },
   hesap: () => { homeBg(); const n = Object.keys(G.own).length; return modal(`<h2 class="t" style="font-size:25px">Hangi ilerleme kalsın?</h2><p class="sub">Bu Google hesabında başka bir kayıt var. İki cüzdan toplanmaz.</p><div style="margin:12px 0 18px">${chkRow('Hesaptaki kayıt', 'Örnek kayıt', '4 roket, 142 uçuş', 'albatros', '3.480', 0)}${chkRow('Bu telefondaki kayıt', `Bugün, ${clk()}`, `${n} roket, ${G.st.flights} uçuş`, G.rocket, fmt(G.coin), 1)}</div>${btn('Seçili kayıtla devam et', '', 'merge', '', 'b m')}<p class="fo">Seçmediğin kayıt 30 gün saklanır.</p>`); },
   silme: () => { homeBg(); return modal(`<h2 class="t">Hesabı sil</h2><p class="sub">Roketlerin, coinin ve sıralaman kalıcı olarak silinir. Google ya da Apple bağlantısı da kaldırılır.</p><div class="ls" style="text-align:left"><p><span>Roketler</span><b>${Object.keys(G.own).length}</b></p><p><span>Coin</span><b>${fmt(G.coin)}</b></p><p><span>En yüksek uçuş</span><b>${fmt(G.best)}</b></p></div><input id="delI" class="lg inp" placeholder="Onay için SİL yaz" aria-label="Onay için SİL yaz" maxlength="6" autocomplete="off">${btn('Kalıcı olarak sil', '', 'del', '', 'm').replace('class="', 'id="delB" style="background:#ff5a4a;color:#fff;box-shadow:0 5px 0 #9c2418;opacity:.5" class="')}${btn('Vazgeç', '', 'go', 'ayarlar', 'd m').replace('class="', 'style="margin-top:14px" class="')}`); },
-  baglama: () => { homeBg(); return modal(`<img src="${ri(G.rocket, 90, 170, { tilt: -.25 })}" style="height:128px;display:block;margin:-6px auto 4px" alt=""><h2 class="t">İlerlemeni koru</h2><p class="sub">Hesabını bağla, telefonun değişse de roketlerin ve coinin seninle gelsin.</p><div class="lg"${A('link', 'Google')} style="background:#fff;color:#1f1f1f;margin-top:17px">${GSVG}Google ile bağla</div><div class="lg"${A('link', 'Apple')} style="background:#000;color:#fff">${ASVG}Apple ile bağla</div>${btn('Sonra', '', 'go', 'ayarlar', 'd m').replace('class="', 'style="margin-top:16px" class="')}`); },
+  baglama: () => { homeBg(); return modal(`<img src="${rk(G.rocket, 90, 170, { tilt: -.25 })}" style="height:128px;display:block;margin:-6px auto 4px" alt=""><h2 class="t">İlerlemeni koru</h2><p class="sub">Hesabını bağla, telefonun değişse de roketlerin ve coinin seninle gelsin.</p><div class="lg"${A('link', 'Google')} style="background:#fff;color:#1f1f1f;margin-top:17px">${GSVG}Google ile bağla</div><div class="lg"${A('link', 'Apple')} style="background:#000;color:#fff">${ASVG}Apple ile bağla</div>${btn('Sonra', '', 'go', 'ayarlar', 'd m').replace('class="', 'style="margin-top:16px" class="')}`); },
   guncelle: () => { homeBg(); return modal(`<h2 class="t">Yeni sürüm hazır</h2><p class="sub">Uçmaya devam etmek için oyunu güncelle. Coinin ve roketlerin yerinde duruyor.</p>${btn('GÜNCELLE', '', 'go', 'hangar', 'b').replace('class="', 'style="margin-top:18px" class="')}`); },
   final: () => { bgMoon(); return `${sT()}<div style="position:absolute;left:0;right:0;top:78px;text-align:center"><h2 class="t" style="font-size:38px;text-shadow:0 4px 0 #14236e,0 0 26px rgba(90,190,255,.9)">İlk Lunait senin!</h2><p style="margin:8px 34px 0;font-weight:700;font-size:17px;line-height:1.25;text-shadow:0 1px 6px #0a1034">Ay’a ulaşan ilk kaptan sensin. Bu taş, her şeyin başlangıcı.</p></div><div class="bot">${btn('ÖDÜLÜ AL: 5.000', 've “İlk Kaptan” rozeti', 'final')}</div>`; }
 };
@@ -4100,8 +4146,8 @@ const FULLS = ['roketler', 'gezegenler', 'siralama', 'magaza', 'ayarlar', 'aracl
 function put_(html) { LL.innerHTML = `<div class="ui">${html}</div>`; LL.style.pointerEvents = 'auto'; a11y(LL); tr(LL); }
 function a11y(el) { for (const e of el.querySelectorAll('[data-a]')) { e.setAttribute('role', 'button'); e.tabIndex = 0; } }
 function go(id, a = null) {
-  const same = cur === id, old = same && LL.querySelector('.full'), sc = old ? old.scrollTop : null; if (id !== 'yukle') draft = null; if (id === 'gezegen') back_ = FULLS.includes(cur) ? cur : cur === 'gezegen' ? back_ : 'hangar'; if (!same) delTxt = '';
-  cur = id; arg = a; game.dataset.scr = id; put_(SCN[id](a)); const f = LL.querySelector('.full'); if (f) f.scrollTop = sc ?? (id === 'gezegenler' ? 1e4 : 0); if (!same) { const u = LL.firstChild; u.classList.add('opn'); } countCoin(); countTot();
+  const same = cur === id, old = same && LL.querySelector('.full,.sh.ups'), sc = old ? old.scrollTop : null; if (id !== 'yukle') draft = null; if (id === 'gezegen') back_ = FULLS.includes(cur) ? cur : cur === 'gezegen' ? back_ : 'hangar'; if (!same) delTxt = '';
+  cur = id; arg = a; game.dataset.scr = id; put_(SCN[id](a)); const f = LL.querySelector('.full,.sh.ups'); if (f) f.scrollTop = sc ?? (id === 'gezegenler' ? 1e4 : 0); if (!same) { const u = LL.firstChild; u.classList.add('opn'); } countCoin(); countTot();
 }
 // coin sayacı eski değerden yenisine akar
 function countCoin() { const l = LL.querySelectorAll('.cnv'); if (!l.length) return; const a = shownCoin ?? G.coin, b = G.coin; shownCoin = b; if (a === b) return; roll(l, a, b, 600); if (b > a) l.forEach(e => e.parentNode.classList.add('bump')); }
@@ -4119,7 +4165,7 @@ const ACTS = {
   guest: () => begin(''), login: k => begin(k === 'google' ? 'Google' : 'Apple'),
   rocket: k => go('roket', k), planet: k => go('gezegen', k), select: k => { G.rocket = k; save(); Snd.play('build'); go('hangar'); },
   buyR: k => { if (Rules.buyRocket(G, k)) { save(); Snd.play('win'); go('hangar'); toast(`${LR[k].ad} rampada!`, 'rocket'); } },
-  up: k => { if (Rules.buyUp(G, k)) { save(); Snd.play('build'); go('yukselt'); } else { Snd.play('no'); toast(`${fmt(Rules.nextUp(G, k) - G.coin)} coin eksik`, 'lock'); } },
+  up: k => { if (Rules.buyUp(G, k)) { save(); Snd.play('build'); if (k === 'kademe') { grew = true; toast(`${LR[G.rocket].ad} artık ${stagesOf(G.rocket)} kademeli!`, 'rocket'); } go('yukselt'); } else { Snd.play('no'); toast(`${fmt(Rules.nextUp(G, k) - G.coin)} coin eksik`, 'lock'); } },
   inc: k => load_(k, 1), dec: k => load_(k, -1), fill: () => { draft = Rules.cap(G); go('yukle'); Snd.play('ui'); },
   launch: () => launchL(), x2: () => ad(() => { const v = Rules.double(G, rep); save(); toast(`+${fmt(v)} coin`, 'play'); after(); }), rescue: () => ad(() => { const v = Rules.rescue(G, rep); save(); toast(`${fmt(v)} coin geri geldi`, 'play'); go('kayip'); }),
   done: () => after(), final: () => { G.coin += Rules.T.FINAL; save(); Snd.play('win'); go('hangar'); },
@@ -4131,11 +4177,11 @@ const ACTS = {
   lang: k => { if (!['tr', 'en', 'ar'].includes(k)) return toast('Bu dil oyunun kendisinde olacak. Demoda Türkçe, İngilizce ve Arapça var.', 'globe'); G.lang = k; save(); applyLang(); go('dil'); }, link: k => { if (k === 'Google') { pick = 1; go('hesap'); } else { G.acc = k; save(); go('ayarlar'); toast('Apple hesabı bağlandı, bu bir deneme bağlantısı', 'user'); } },
   pick: k => { pick = +k; go('hesap'); }, merge: () => { if (!pick) { const s = CLOUD(); G = Object.assign(s, { lang: G.lang, set: G.set, assist: G.assist, seen: G.seen, day: G.day, noads: G.noads }); shownCoin = null; } G.acc = 'Google'; save(); go('hangar'); toast('Google hesabı bağlandı, bu bir deneme bağlantısı', 'user'); },
   del: () => { if (delTxt.trim().toLocaleUpperCase('tr') === 'SİL' || delTxt.trim().toUpperCase() === DELW()) reset(); else toast('Önce kutuya SİL yaz', 'trash'); },
-  t_coin: () => { G.coin += 10000; save(); go('hangar'); }, t_all: () => { for (const k of LKEYS) G.own[k] = 1; for (const k of Rules.UPS) G.up[k] = 5; G.rocket = 'anka'; save(); go('hangar'); }, t_final: () => go('final'),
+  t_coin: () => { G.coin += 10000; save(); go('hangar'); }, t_all: () => { for (const k of LKEYS) G.own[k] = 1; for (const q of LKEYS) for (const k of Rules.UPS) G.ups[q][k] = k === 'kademe' ? 7 : 5; G.rocket = 'anka'; save(); go('hangar'); }, t_final: () => go('final'),
   t_away: () => { if (!Rules.crew(G)) { G.pl.yosun.a = 12; G.pl.yosun.n = 1; } awayW = Rules.away({ ...G, last: 1 }, 1 + 8 * 36e5); go('hosgeldin', awayW); }, t_off: () => setNet(!G.off), t_upd: () => go('guncelle'), t_reset: () => reset(),
   pause: () => pauseL(1), resume: () => pauseL(0), quit: () => quitL(), pset: k => { if (k === 'snd') { G.set.snd = !G.set.snd; applySet(); } else setAssist(!G.assist); save(); pauseHtml(); }, asst: () => setAssist(!G.assist)
 };
-let awayW = null;
+let awayW = null, grew = false;                         // grew: kademe az önce alındı, roket büyürken gösterilir
 function claimAway(n) { G.coin += awayW.coin * n; save(); Snd.play('coin'); go('hangar'); }
 function load_(k, d) { const n = { ...draft }; n[k === 'astro' ? 'a' : 'm'] += d; const f = Rules.fit(G, n.a, n.m); if (f.a === draft.a && f.m === draft.m) { Snd.play('no'); const c = Rules.cap(G); if (d > 0 && (k === 'astro' ? draft.a < c.a : draft.m < c.m)) toast('Coin yetmiyor', 'lock'); return; } draft = f; Snd.play('ui'); go('yukle'); }
 function after() { if (rep.final) go('final'); else { go('hangar'); if (G.st.flights > 1 && Rules.dailyReady(G, today()) && !G.seen[today()]) { G.seen = { tut: G.seen.tut, [today()]: 1 }; save(); setTimeout(() => cur === 'hangar' && mode === 'x' && go('gunluk'), 900); } } }
@@ -4157,11 +4203,11 @@ function begin(acc) { G.acc = acc; save(); draft = Rules.cap(G); launchL(); }
 function launchL() {
   const d = draft || Rules.cap(G), m = (Q = Rules.start(G, d.a, d.m), Rules.mods(G)); save(); shownCoin = null; Snd.play('ui');
   C.VS = VS0.map(v => v * m.legs); C.HS = HS0 * m.legs; C.TIP = TIP0 * m.legs; Object.assign(C.LAND_COIN, LC0);
-  wipe(); bg('fl', null); LK = G.rocket; cur = 'ucus'; game.dataset.scr = 'ucus'; mode = 'flight'; game.classList.add('fl'); game.classList.remove('el'); $('flightUI').hidden = false; rFlame.children.forEach(c => c.scale.set(1.7, 1.25, 1.7)); padG.position.y = -3.4;
+  wipe(); bg('fl', null); LK = G.rocket; C.N = m.n; C.MOT = m.mot; cur = 'ucus'; game.dataset.scr = 'ucus'; mode = 'flight'; game.classList.add('fl'); game.classList.remove('el'); $('flightUI').hidden = false; rFlame.children.forEach(c => c.scale.set(1.7, 1.25, 1.7)); padG.position.y = -3.4;
   newFlight({ dir: 'supply', rocket: G.rocket, booster: 'temel', ...m, kol: Q.a, mal: Q.m }); padG.visible = true; for (const o of hideE) o.visible = false; landCoin = 0;
   F = { tut: !G.seen.tut, paused: false, cd: 0, kp: -1, alt: -9, snap: '', joy: { x: 0, y: 0 }, eng: false, man: false, manT: 0, coach: '', coin: -1 };
   $('tapS').innerHTML = `Dokun, başla<small>${Q.a} astronot${Q.m ? `, ${Q.m} malzeme` : ''} hazır</small>`; tr($('tapS'));
-  LL.innerHTML = `<div class="ui" id="fo">${sT()}<div class="hd"><div class="kp">${'<i></i>'.repeat(7)}</div><div class="pill r"><span class="coin"></span><span id="fcn">0</span></div><span class="rb2" data-a="pause" aria-label="Duraklat" style="font:800 19px/1 'Baloo 2'">II</span></div><div id="fal"></div><div class="asst" data-a="asst" hidden><span>İniş<br>yardımı</span><span class="tgl"></span></div><div class="joy" hidden><i></i></div><div class="eng" hidden>${ico('bolt')}MOTOR<small>basılı tut</small></div><div class="coach" hidden>${av('#ff7a2e')}<span></span></div></div>`;
+  LL.innerHTML = `<div class="ui" id="fo">${sT()}<div class="hd"><div class="kp">${'<i></i>'.repeat(C.N)}</div><div class="pill r"><span class="coin"></span><span id="fcn">0</span></div><span class="rb2" data-a="pause" aria-label="Duraklat" style="font:800 19px/1 'Baloo 2'">II</span></div><div id="fal"></div><div class="asst" data-a="asst" hidden><span>İniş<br>yardımı</span><span class="tgl"></span></div><div class="joy" hidden><i></i></div><div class="eng" hidden>${ico('bolt')}MOTOR<small>basılı tut</small></div><div class="coach" hidden>${av('#ff7a2e')}<span></span></div></div>`;
   LL.style.pointerEvents = 'none'; a11y(LL); tr(LL); bindHands();
 }
 const fq = s => LL.querySelector('#fo ' + s);
@@ -4274,7 +4320,7 @@ async function boot() {
   await Promise.all(['20px "Russo One"', '700 20px "Baloo 2"', '800 20px "Baloo 2"'].map(f => document.fonts.load(f, 'LUNAITğış'))).catch(() => {}); fit(); addEventListener('resize', fit);
   const s = load(); if (s) G = s; applySet(); applyLang(); if (navigator.onLine === false) G.off = true; else if (G.off) Rules.online(G);
   go('acilis'); paused = false; requestAnimationFrame(t => { last = t; frame(t); });
-  const job = [...PLK.map(k => () => { pimg[k + 1600] = PI(k, PBIG); }), ...['u_motor', 'u_saat', 'u_yakit', 'u_isi', 'u_ayak', 'u_bolme', 'astro', 'yuk', 'c1', 'c2', 'c3', 'c4', 'noads', 'hediye'].map(k => () => thumb(k)), ...LKEYS.map(k => () => ri(k, 160, 316, { tilt: -.14, k: 1.04 })), skySprites];
+  const job = [...PLK.map(k => () => { pimg[k + 1600] = PI(k, PBIG); }), ...['u_motor', 'u_saat', 'u_yakit', 'u_isi', 'u_ayak', 'u_bolme', 'astro', 'yuk', 'c1', 'c2', 'c3', 'c4', 'noads', 'hediye'].map(k => () => thumb(k)), ...LKEYS.map(k => () => rk(k, 160, 316, { tilt: -.14, k: 1.04 })), skySprites];
   for (let i = 0; i < job.length; i++) { job[i](); const b = $('ldb'); if (b) b.style.width = 4 + 96 * (i + 1) / job.length + '%'; await new Promise(r => setTimeout(r, 12)); }
   if (window.LUNAIT_TEST) return; await new Promise(r => setTimeout(r, 300)); awayW = Rules.away(G, Date.now());
   if (!G.st.flights) go('giris'); else if (awayW.coin >= 1 && awayW.h >= .05) go('hosgeldin', awayW); else go('hangar');

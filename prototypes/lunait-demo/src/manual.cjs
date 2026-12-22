@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Demonun uçuş mantığına elle iniş evresini ekler. Kaynak dosya değişmez; ekleme build ve testte aynı yerden yapılır.
+// Demonun uçuş mantığına elle iniş evresini ve yalnız ilk iticiyi güçlendiren motor çarpanını (C.MOT) ekler. Kaynak dosya değişmez; ekleme build ve testte aynı yerden yapılır.
 module.exports = src => {
   const at = "      case 'glide': {", add = `      case 'man': {                               // elle iniş: sol parmak gövdeyi eğer, sağ parmak motoru yakar
         const m = b.man || { x: 0, z: 0, on: false }, k = Math.max(16, -b.v.y);
@@ -7,7 +7,8 @@ module.exports = src => {
         break;
       }
 `;
-  const knob = "    ACCM: 1, ZW: 1,", tilt = 'if (inp.tilt && (inp.tilt.x || inp.tilt.z))';
-  for (const q of [at, knob, tilt]) if (src.split(q).length !== 2) throw new Error('logic.js değişmiş, ekleme yeri bulunamadı: ' + q);
-  return src.replace(at, add + at).replace(knob, '    MAN_LEAN: .34, MAN_THR: .92,            // elle inişte en çok eğim ve motorun itiş payı\n' + knob);
+  const knob = "    ACCM: 1, ZW: 1,";
+  const acc = 'C.ACC[a.i] * C.ACCM *', kick = 'C.KICK[q] * mult * C.ACCM', m1 = '(a.i ? C.ACCM : C.ACCM * C.MOT)';
+  for (const q of [at, knob, acc, kick]) if (src.split(q).length !== 2) throw new Error('logic.js değişmiş, ekleme yeri bulunamadı: ' + q);
+  return src.replace(at, add + at).replace(knob, '    MAN_LEAN: .34, MAN_THR: .92,            // elle inişte en çok eğim ve motorun itiş payı\n' + knob + ' MOT: 1,').replace(acc, `C.ACC[a.i] * ${m1} *`).replace(kick, `C.KICK[q] * mult * ${m1}`);
 };

@@ -7,7 +7,7 @@ const once = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('buluna
 const manual = createRequire(import.meta.url)('./src/manual.cjs');
 const scene = once(r(D + 'scene.js'), "v.toLocaleString('tr-TR'", "v.toLocaleString(window.LOC || 'tr-TR'");
 const kit = once(r(E + 'screens.js').split('const SCR = {')[0], 'paused = true;\n', '');   // ekran sayfasının simge ve parça üreticileri
-const parts = [scene, ...['kit', 'earth', 'space', 'models', 'land', 'colony', 'sound', 'flight', 'cine', 'ui', 'thumb', 'social', 'shop'].map(p => r(`${D}${p}.js`)), r('src/core.js'), ...['rockets', 'sets', 'planets'].map(p => r(`${E}${p}.js`)), kit, ...['stage', 'lang', 'screens', 'game'].map(p => r(`src/${p}.js`))];
+const parts = [scene, ...['kit', 'earth', 'space', 'models', 'land', 'colony', 'sound', 'flight', 'cine', 'ui', 'thumb', 'social', 'shop'].map(p => p === 'flight' ? once(r(D + 'flight.js'), '(a.i ? .85 : 1.25) * (1 + .06 * G.up.motor)', '(a.i ? .85 : 1.25 * (1 + .12 * Rules.ups(G).motor))') : r(`${D}${p}.js`)), r('src/core.js'), ...['rockets', 'sets', 'planets'].map(p => r(`${E}${p}.js`)), kit, ...['stage', 'lang', 'screens', 'game'].map(p => r(`src/${p}.js`))];
 const ar = [600, 800].map(w => `@font-face{font-family:"Baloo Bhaijaan 2";font-weight:${w};src:url(data:font/woff2;base64,${b64(`${E}baloo-bhaijaan-2-arabic-${w}-normal.woff2`)}) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}`).join('');
 const html = `<!DOCTYPE html>
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->

@@ -29,3 +29,5 @@ html,body{overflow:hidden;background:#070a26}body{display:block;position:fixed;i
 #L[dir=rtl] .mapi{direction:ltr}#L[dir=rtl] .bk,#L[dir=rtl] [data-a=back]{transform:scaleX(-1)}
 #ring.now{animation:rnow .5s infinite alternate}@keyframes rnow{from{filter:drop-shadow(0 0 4px #c6ff4a)}to{filter:drop-shadow(0 0 16px #c6ff4a) drop-shadow(0 0 6px #fff);transform:scale(1.07)}}
 [data-lang=ar] #hud .lab{direction:rtl;font-family:"Baloo Bhaijaan 2","Baloo 2"}[data-lang=ar] #hud b{direction:ltr;unicode-bidi:isolate}
+/* yükseltme: üst yarıda bütün roket görünür, liste kayar */
+.sh.ups{height:52%;max-height:none;padding-top:16px;padding-bottom:22px;overscroll-behavior:contain}.sh.ups .sub{margin:1px 0 8px}#L .rw.kd{box-shadow:inset 0 0 0 2px #5fd4ff;background:linear-gradient(100deg,#2b45a8,var(--pan2))}

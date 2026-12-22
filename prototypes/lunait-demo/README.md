@@ -9,7 +9,8 @@
 ## Çalıştırma
 
 - `node build.mjs`, sonra `index.html` dosyasını tarayıcıda aç. Ağ gerekmez.
-- `node --test tests/*.test.js`: kurallar ve elle iniş (13 test).
+- `node denge.cjs [acemi|orta|iyi]`: ilerleme dengesi, botla ölçüm.
+- `node --test tests/*.test.js`: kurallar ve elle iniş (16 test).
 
 ## İçindekiler
 
@@ -31,4 +32,6 @@ Giriş, hesap bağlama, reklam, ödeme, bildirim ve öteki oyuncular örnektir; 
 ## Bulgular
 
 - Onaylanan görsellerle yan yana karşılaştırıldı; menüler aynı yerleşimde. Bilinçli farklar: sıralama ve mağazada "örnektir" notu, ayarlarda "Demo araçları" satırı, rakamların oyuncunun kendi kaydından gelmesi.
-- Otomatik oynamada her halkayı mükemmel basan ilk uçuş 8.720 km ile Mantar'a iner ve 395 coin kazandırır.
+- Eragon'un 22 Aralık isteği: yükseltmeler her rokette ayrı tutulur. Roketler 3, 3, 4, 4, 5, 5 kademeyle gelir (Serçe'den Anka'ya), her biri 7'ye kadar büyür. Kademe roketi uzatır ve yükseltir; motor yalnız ilk ayrılan iticiyi güçlendirir (seviye başına %20). Sayılar `src/rules.js` içindedir, onaylanmadı.
+- İyi bir uçuşun yüksekliği (km), ilk hali ve bütün yükseltmelerle: Serçe 1.960 / 9.580, Atmaca 2.250 / 11.020, Kartal 4.030 / 12.450, Albatros 4.650 / 14.370, Kondor 7.360 / 16.290, Anka 9.530 / 21.080.
+- Bot ölçümü: orta oyuncu Ay'a 229. uçuşta, her uçuşta reklamla 2 kat alırsa 114. uçuşta iner. Acemi bot 600 uçuşta Ay'a inemedi.

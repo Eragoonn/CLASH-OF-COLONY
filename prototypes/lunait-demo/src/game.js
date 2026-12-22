@@ -8,11 +8,11 @@ function begin(acc) { G.acc = acc; save(); draft = Rules.cap(G); launchL(); }
 function launchL() {
   const d = draft || Rules.cap(G), m = (Q = Rules.start(G, d.a, d.m), Rules.mods(G)); save(); shownCoin = null; Snd.play('ui');
   C.VS = VS0.map(v => v * m.legs); C.HS = HS0 * m.legs; C.TIP = TIP0 * m.legs; Object.assign(C.LAND_COIN, LC0);
-  wipe(); bg('fl', null); LK = G.rocket; cur = 'ucus'; game.dataset.scr = 'ucus'; mode = 'flight'; game.classList.add('fl'); game.classList.remove('el'); $('flightUI').hidden = false; rFlame.children.forEach(c => c.scale.set(1.7, 1.25, 1.7)); padG.position.y = -3.4;
+  wipe(); bg('fl', null); LK = G.rocket; C.N = m.n; C.MOT = m.mot; cur = 'ucus'; game.dataset.scr = 'ucus'; mode = 'flight'; game.classList.add('fl'); game.classList.remove('el'); $('flightUI').hidden = false; rFlame.children.forEach(c => c.scale.set(1.7, 1.25, 1.7)); padG.position.y = -3.4;
   newFlight({ dir: 'supply', rocket: G.rocket, booster: 'temel', ...m, kol: Q.a, mal: Q.m }); padG.visible = true; for (const o of hideE) o.visible = false; landCoin = 0;
   F = { tut: !G.seen.tut, paused: false, cd: 0, kp: -1, alt: -9, snap: '', joy: { x: 0, y: 0 }, eng: false, man: false, manT: 0, coach: '', coin: -1 };
   $('tapS').innerHTML = `Dokun, başla<small>${Q.a} astronot${Q.m ? `, ${Q.m} malzeme` : ''} hazır</small>`; tr($('tapS'));
-  LL.innerHTML = `<div class="ui" id="fo">${sT()}<div class="hd"><div class="kp">${'<i></i>'.repeat(7)}</div><div class="pill r"><span class="coin"></span><span id="fcn">0</span></div><span class="rb2" data-a="pause" aria-label="Duraklat" style="font:800 19px/1 'Baloo 2'">II</span></div><div id="fal"></div><div class="asst" data-a="asst" hidden><span>İniş<br>yardımı</span><span class="tgl"></span></div><div class="joy" hidden><i></i></div><div class="eng" hidden>${ico('bolt')}MOTOR<small>basılı tut</small></div><div class="coach" hidden>${av('#ff7a2e')}<span></span></div></div>`;
+  LL.innerHTML = `<div class="ui" id="fo">${sT()}<div class="hd"><div class="kp">${'<i></i>'.repeat(C.N)}</div><div class="pill r"><span class="coin"></span><span id="fcn">0</span></div><span class="rb2" data-a="pause" aria-label="Duraklat" style="font:800 19px/1 'Baloo 2'">II</span></div><div id="fal"></div><div class="asst" data-a="asst" hidden><span>İniş<br>yardımı</span><span class="tgl"></span></div><div class="joy" hidden><i></i></div><div class="eng" hidden>${ico('bolt')}MOTOR<small>basılı tut</small></div><div class="coach" hidden>${av('#ff7a2e')}<span></span></div></div>`;
   LL.style.pointerEvents = 'none'; a11y(LL); tr(LL); bindHands();
 }
 const fq = s => LL.querySelector('#fo ' + s);
@@ -125,7 +125,7 @@ async function boot() {
   await Promise.all(['20px "Russo One"', '700 20px "Baloo 2"', '800 20px "Baloo 2"'].map(f => document.fonts.load(f, 'LUNAITğış'))).catch(() => {}); fit(); addEventListener('resize', fit);
   const s = load(); if (s) G = s; applySet(); applyLang(); if (navigator.onLine === false) G.off = true; else if (G.off) Rules.online(G);
   go('acilis'); paused = false; requestAnimationFrame(t => { last = t; frame(t); });
-  const job = [...PLK.map(k => () => { pimg[k + 1600] = PI(k, PBIG); }), ...['u_motor', 'u_saat', 'u_yakit', 'u_isi', 'u_ayak', 'u_bolme', 'astro', 'yuk', 'c1', 'c2', 'c3', 'c4', 'noads', 'hediye'].map(k => () => thumb(k)), ...LKEYS.map(k => () => ri(k, 160, 316, { tilt: -.14, k: 1.04 })), skySprites];
+  const job = [...PLK.map(k => () => { pimg[k + 1600] = PI(k, PBIG); }), ...['u_motor', 'u_saat', 'u_yakit', 'u_isi', 'u_ayak', 'u_bolme', 'astro', 'yuk', 'c1', 'c2', 'c3', 'c4', 'noads', 'hediye'].map(k => () => thumb(k)), ...LKEYS.map(k => () => rk(k, 160, 316, { tilt: -.14, k: 1.04 })), skySprites];
   for (let i = 0; i < job.length; i++) { job[i](); const b = $('ldb'); if (b) b.style.width = 4 + 96 * (i + 1) / job.length + '%'; await new Promise(r => setTimeout(r, 12)); }
   if (window.LUNAIT_TEST) return; await new Promise(r => setTimeout(r, 300)); awayW = Rules.away(G, Date.now());
   if (!G.st.flights) go('giris'); else if (awayW.coin >= 1 && awayW.h >= .05) go('hosgeldin', awayW); else go('hangar');

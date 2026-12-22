@@ -43,17 +43,22 @@ Rampada|On the pad|على المنصة
 Seç|Select|اختر
 Kazanç x#|Earnings x#|الأرباح x#
 İyi bir uçuşta @ gezegenine kadar çıkar.|A good flight reaches @.|الرحلة الجيدة تصل إلى @.
+İyi bir uçuşta @ gezegenine kadar çıkar. # kademeye kadar büyür.|A good flight reaches @. Grows up to # stages.|الرحلة الجيدة تصل إلى @. يكبر حتى # مراحل.
 astronot yeri|astronaut seats|مقاعد الرواد
 malzeme yeri|crate slots|أماكن الصناديق
 itiş|thrust|الدفع
-RAMPADA|ON THE PAD|على المنصة
+YÜKSELT|UPGRADE|ترقية
 Bu roketle uçuyorsun|You fly this rocket|أنت تطير بهذا الصاروخ
 RAMPAYA ÇIKAR|MOVE TO THE PAD|انقله إلى المنصة
 Satın al ve rampaya çıkar|Buy and move to the pad|اشترِه وانقله إلى المنصة
 # coin eksik, mağazaya bak|# coins short, visit the shop|تنقصك # عملة، زر المتجر
-Yükseltmeler|Upgrades|الترقيات
+@ yükseltmeleri|@ upgrades|ترقيات @
+Yalnız bu roket için geçerli. İyi bir uçuş:|For this rocket only. A good flight:|لهذا الصاروخ فقط. الرحلة الجيدة:
+Roket büyür ve daha yükseğe çıkar|The rocket grows and flies higher|يكبر الصاروخ ويصل أعلى
+@ artık # kademeli!|@ now has # stages!|أصبح لدى @ عدد # مراحل!
+kademe|stages|مراحل
 Motor|Engine|المحرك
-Her kademede daha çok itiş|More thrust in every stage|دفع أقوى في كل مرحلة
+İlk ayrılan itici daha güçlü iter|The first booster pushes harder|المعزّز الأول يدفع بقوة أكبر
 Zamanlama bilgisayarı|Timing computer|حاسوب التوقيت
 İyi, harika ve mükemmel dilimleri genişletir|Widens the good, great and perfect zones|يوسّع مناطق جيد ورائع ومثالي
 İniş yakıtı|Landing fuel|وقود الهبوط
@@ -63,7 +68,7 @@ Atmosfere girişte daha az ısınma|Less heat on re-entry|حرارة أقل عن
 İniş takımı|Landing gear|أرجل الهبوط
 Sert inişi affeder|Forgives hard landings|تتحمّل الهبوط القاسي
 Yük bölmesi|Cargo bay|حجرة الحمولة
-Kademe başına +# astronot, +# malzeme|+# astronaut, +# crates per level|+# رائد و+# صندوق لكل مستوى
+Seviye başına +# astronot, +# malzeme|+# astronaut, +# crates per level|+# رائد و+# صندوق لكل مستوى
 Tam|Max|الأقصى
 Roketi yükle|Load the rocket|حمّل الصاروخ
 Tam doldur|Fill up|املأ الكل
