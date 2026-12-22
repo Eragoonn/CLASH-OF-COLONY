@@ -2,11 +2,12 @@ const Logic = (() => {
   // ---------- sabitler ----------
   const C = {
     N: 7,                                   // kademe sayısı: 1 büyük itici + 6 modül
-    DUR: [2.7, 2.5, 2.3, 2.1, 1.95, 1.8, 1.65],   // halkanın dolma süresi (sn)
-    ACC: [.55, .5, .52, .55, .58, .6, .65],   // her kademenin hız artışı (km/s²)
-    KICK: { perfect: 1.4, good: .8, late: -.3, early: .15 },  // kırmızıda (geç) motor zorlanır, hız kaybettirir
-    COIN: { perfect: 12, good: 6, late: 1, early: 0 },
-    PTS: { perfect: 250, good: 120, late: 40, early: 20 },
+    DUR: [2.7, 2.5, 2.3, 2.1, 1.95, 1.8, 1.65],   // halkanın boşalma süresi (sn)
+    GRACE: .08,                             // halka bitince patlamadan önceki küçük tolerans (sn): dokunma gecikmesi
+    ACC: [.4, .37, .38, .4, .42, .44, .48],   // her kademenin hız artışı (km/s²)
+    KICK: { perfect: 1.15, great: .85, good: .6, late: -.3, early: .15 },
+    COIN: { perfect: 11, great: 7, good: 4, late: 1, early: 0 },
+    PTS: { perfect: 250, great: 170, good: 100, late: 40, early: 20 },
     COMBO_K: .12, COMBO_MAX: 6,             // seri: her ardışık iyi ayırma itişi ve coini artırır
     GAP: .55, COAST: 2.6, LOSS_GAP: .35, LOSS_COAST: .25, ALTK: 40, ORBIT: 8,
     G: 9.81, VT_AX: 90, VT_N: 38, THR: 26, CM: 13,
@@ -18,11 +19,12 @@ const Logic = (() => {
     SEP_Y: 2300, SEP_V: { x: 60, y: 45, z: 0 },
     SLOW: .35,                              // kalkış halkaları sürerken iticinin zamanı ağır akar
     TIP: 12, HS: 5, VS: [3, 5.5, 8],
-    FUEL: { perfect: 20, good: 19, late: 17.5, early: 18 },
+    FUEL: { perfect: 20, great: 19.5, good: 19, late: 17.5, early: 18 },
     FUELPTS: 30,
     // iniş halkaları
     BB_MAX: 5.5,                            // geri dönüş yanışı halkası (sn)
     EN_MAX: 5, ENTRY_Y: 900, ENTRY_HEAT: .3, ENTRY_LOOK: 6,             // giriş yanışı halkası ve otomatik ateşleme irtifası
+    LB_Z: [1.52, 1.36, 1.22, 1.08],         // iniş halkası: iyi, güzel, mükemmel başlangıcı ve bitiş (ideal ateşleme irtifasının katı)
     LB_Y0: 520,                             // iniş halkası bu irtifada (ya da yeterince erken) başlar
     LB_DEC: 12.5, HOLD_VS: 2.2,                             // erken ateşlenen iniş yanışında tutulan iniş hızı
     // hangar yükseltmeleri ve kargo bunları her seferden önce ayarlar (1 = yükseltmesiz)
@@ -39,23 +41,20 @@ const Logic = (() => {
   const cp = o => ({ p: { ...o.p }, v: { ...o.v }, b: { ...o.b }, om: { ...o.om }, burn: false, q: 0, fin: 0, cmd: 0, cmdDir: V3() });
 
   // ---------- halka ----------
-  // bar 0..1 saat 12'den saat yönünde dolar. [a,b] sarı pencere, [pa,pb] yeşil dilim, sonrası kırmızı.
-  function zones(i, rnd) {
-    const gw = Math.min(.3, Math.max(.085, .22 - i * .022) * C.ZW), pw = Math.min(gw * .6, Math.max(.03, .075 - i * .007) * C.ZW);
-    const a = .55 + rnd() * (.93 - gw - .55), pa = a + rnd() * (gw - pw);
-    return { a, b: a + gw, pa, pb: pa + pw };
+  // Halka dolu başlar ve boşalır; bar 0..1 boşalan paydır, 1'de halka tamamen siyahtır.
+  // Sona yaklaştıkça iyileşir: [0,a) kötü, [a,m) iyi, [m,pa) güzel, [pa,1] mükemmel.
+  const mkZone = (pw, gw, iw) => ({ a: Math.max(.05, 1 - pw - gw - iw), m: Math.max(.08, 1 - pw - gw), pa: Math.max(.1, 1 - pw) });
+  function zones(i) {
+    const k = Math.min(1.8, C.ZW);
+    return mkZone((.085 - i * .006) * k, (.12 - i * .007) * k, (.15 - i * .009) * k);
   }
-  function grade(bar, z) {
-    if (bar >= z.pa && bar <= z.pb) return 'perfect';
-    if (bar >= z.a && bar <= z.b) return 'good';
-    return bar > z.b ? 'late' : 'early';
-  }
-  const GOODQ = q => q === 'perfect' || q === 'good';
+  function grade(bar, z) { return bar >= z.pa ? 'perfect' : bar >= z.m ? 'great' : bar >= z.a ? 'good' : 'early'; }
+  const GOODQ = q => q === 'perfect' || q === 'great' || q === 'good';
 
   function create(rnd = Math.random) {
     return {
       rnd, phase: 'ready', t: 0, score: 0, coins: 0, combo: 0, best: 0, reason: null, ev: [],
-      asc: { i: 0, mode: 'burn', bar: 0, bt: 0, z: zones(0, rnd), V: 0, A: 0, hits: [], gt: 0, result: null },
+      asc: { i: 0, mode: 'burn', bar: 0, bt: 0, z: zones(0), V: 0, A: 0, hits: [], gt: 0, result: null },
       bst: {
         on: false, done: false, ph: 'off', p: V3(), v: V3(), b: V3(0, 1, 0), om: V3(), cmd: 0, cmdDir: V3(),
         heat: 0, maxHeat: 0, q: 0, fin: 0, fuel: 0, fuel0: 1, burn: false, legs: false, result: null, touch: null,
@@ -180,7 +179,7 @@ const Logic = (() => {
     const a = s.asc;
     if (a.mode === 'boom' || a.mode === 'done') return;
     if (a.mode === 'burn') {
-      a.bt += dt; a.bar = a.bt / C.DUR[a.i]; a.V += C.ACC[a.i] * C.ACCM * dt;
+      a.bt += dt; a.bar = Math.min(1, a.bt / C.DUR[a.i]); a.V += C.ACC[a.i] * C.ACCM * dt;
       if (inp.tap) {
         inp.tap = false;
         const q = grade(a.bar, a.z);
@@ -193,10 +192,10 @@ const Logic = (() => {
         s.ev.push({ t: 'sep', i: a.i });
         a.mode = a.i < C.N - 1 ? 'gap' : 'coast'; a.gt = 0;
         return;
-      } else if (a.bar >= 1) { a.bar = 1; a.mode = 'boom'; s.combo = 0; s.ev.push({ t: 'boom', i: a.i }); return; }
+      } else if (a.bt >= C.DUR[a.i] + C.GRACE) { a.bar = 1; a.mode = 'boom'; s.combo = 0; s.ev.push({ t: 'boom', i: a.i }); return; }
     } else if (a.mode === 'gap') {
       a.gt += dt; a.V = Math.max(0, a.V - C.LOSS_GAP * dt);
-      if (a.gt >= C.GAP) { a.i++; a.mode = 'burn'; a.bt = 0; a.bar = 0; a.z = zones(a.i, s.rnd); s.ev.push({ t: 'ign', i: a.i }); }
+      if (a.gt >= C.GAP) { a.i++; a.mode = 'burn'; a.bt = 0; a.bar = 0; a.z = zones(a.i); s.ev.push({ t: 'ign', i: a.i }); }
     } else if (a.mode === 'coast') {
       a.gt += dt; a.V = Math.max(0, a.V - C.LOSS_COAST * dt);
       if (a.gt >= C.COAST) { a.mode = 'done'; a.result = a.V >= C.ORBIT ? 'orbit' : 'sub'; s.ev.push({ t: 'orbit', ok: a.result === 'orbit' }); }
@@ -222,8 +221,9 @@ const Logic = (() => {
     // En iyi kesme anı tahminden; pencere genişliği sonraki güdümün düzeltebildiği payla (bot taramasıyla ölçüldü).
     // Erken kesmek piste varamamak demek, geç kesmeyi giriş yanışı büyük ölçüde toparlar.
     let bi = 0; errs.forEach((e, i) => { if (e < errs[bi]) bi = i; });
-    const tb = bi * dt, f = x => clamp(x / C.BB_MAX, 0, 1);
-    return { a: f(tb - .09), pa: f(tb - .035), pb: f(tb + .3), b: f(tb + .5), best: f(tb) };
+    // Halka en iyi anın .3 sn sonrasında biter. İyi ve güzelde pilot motoru cut anına kadar kendisi tamamlar.
+    const T = Math.max(1.2, bi * dt + .3);
+    return { T, cut: bi * dt - .035, z: mkZone(.335 / T, .4 / T, .5 / T) };
   }
   function planEN(b) {
     const o = cp(b), dt = .1, hs = []; o.heat = b.heat;
@@ -231,12 +231,10 @@ const Logic = (() => {
       const pr = predict(o, 90, .2); hs.push(pr.heat);
       o.burn = true; rotStep(o, steerCmd(o, entryAxis(o)), dt); phys(o, dt, true); heatStep(o, dt);
     }
-    // yeşil: ısı güvenle düşük olmaya başladığı an; sarı: biraz önce ya da biraz sonra
+    // mükemmel: ısının güvenle düştüğü andan halkanın sonuna kadar
     let i0 = hs.findIndex(h => h < .55); if (i0 < 0) i0 = hs.length - 1;
-    const T = C.EN_MAX, f = i => i * dt / T;
-    const pa = clamp(f(i0) + .03, .05, .9), pb = clamp(pa + .09, pa + .05, .97);
-    const a = clamp(f(Math.max(0, hs.findIndex(h => h < .85))), .02, pa), bb = clamp(pb + .17, pb, .99);
-    return { a, b: bb, pa, pb };
+    const cut = i0 * dt + .15, T = Math.max(1.2, cut + .4);
+    return { T, cut, z: mkZone(.4 / T, .4 / T, .5 / T) };
   }
   function idealIgn(b) {   // iniş yanışını başlatmak için ideal irtifa (sürtünme payıyla)
     const vs = Math.max(0, -b.v.y);
@@ -248,6 +246,19 @@ const Logic = (() => {
     const mult = 1 + C.COMBO_K * Math.max(0, s.combo - 1), coin = Math.round(C.COIN[q] * mult);
     s.coins += coin; b.hits[kind] = q;
     s.ev.push({ t: 'hit', q, coin, combo: s.combo, ring: kind });
+  }
+
+  // motor kesme halkası (geri dönüş ve giriş): motor kesildiyse true döner
+  function cutRing(s, kind, next, tap, inp, dt) {
+    const b = s.bst, r = b.ring;
+    if (!r) { b.hold -= dt; if (b.hold > 0 && b.fuel > 0) return false; b.ph = next; return true; }   // pilot tamamlıyor
+    r.t += dt; r.bar = Math.min(1, r.t / r.T);
+    if (tap) {
+      inp.tap = false; const q = grade(r.bar, r.z); ringHit(s, kind, q); b.ring = null;
+      b.hold = GOODQ(q) ? r.cut - r.t : 0; if (b.hold > 0) return false;
+    } else if (r.t >= r.T + C.GRACE || b.fuel <= 0) { ringHit(s, kind, 'late'); s.ev.push({ t: 'auto', kind }); b.ring = null; }
+    else return false;
+    b.ph = next; return true;
   }
 
   function bstStep(s, dtIn, inp) {
@@ -263,31 +274,27 @@ const Logic = (() => {
         const al = dot(b.b, axis), w = len(b.om);
         b.wait += dt;
         if (!ascBusy(s) && ((al > .97 && w < .12) || b.wait > 9)) {
-          b.ph = 'bb'; b.ring = { kind: 'bb', t: 0, T: C.BB_MAX, bar: 0, z: planBB(b) }; s.ev.push({ t: 'ring', kind: 'bb' });
+          b.ph = 'bb'; b.hold = 0; b.ring = { kind: 'bb', t: 0, bar: 0, ...planBB(b) }; s.ev.push({ t: 'ring', kind: 'bb' });
         }
         break;
       }
       case 'bb': {                                // geri dönüş yanışı: oyuncu doğru anda keser
         axis = bbAxis(b); burn = true;
-        const r = b.ring; r.t += dt; r.bar = r.t / r.T;
-        if (tap) { inp.tap = false; ringHit(s, 'bb', grade(r.bar, r.z)); b.ph = 'coast2'; b.ring = null; burn = false; }
-        else if (r.bar >= 1 || b.fuel <= 0) { ringHit(s, 'bb', 'late'); s.ev.push({ t: 'auto', kind: 'bb' }); b.ph = 'coast2'; b.ring = null; burn = false; }
+        if (cutRing(s, 'bb', 'coast2', tap, inp, dt)) burn = false;
         break;
       }
       case 'coast2': {                            // motor önde, giriş yanışını bekle
         axis = retroAxis(b);
         b.prT = (b.prT || 0) - dt;
         if (b.prT <= 0 && b.v.y < 0) { b.prT = .2; b.pr = predict(b, C.ENTRY_LOOK); }
-        if (b.v.y < 0 && ((b.pr && b.pr.heat > C.ENTRY_HEAT) || b.p.y < C.ENTRY_Y)) { b.ph = 'en'; b.ring = { kind: 'en', t: 0, T: C.EN_MAX, bar: 0, z: planEN(b) }; s.ev.push({ t: 'ring', kind: 'en' }); }
+        if (b.v.y < 0 && ((b.pr && b.pr.heat > C.ENTRY_HEAT) || b.p.y < C.ENTRY_Y)) { b.ph = 'en'; b.hold = 0; b.ring = { kind: 'en', t: 0, bar: 0, ...planEN(b) }; s.ev.push({ t: 'ring', kind: 'en' }); }
         break;
       }
       case 'en': {                                // giriş yanışı: ısınmayı önleyecek kadar yak, fazlası israf
         b.prT = (b.prT || 0) - dt;
         if (b.prT <= 0) { b.prT = .2; b.pr = predict(b, 80); }
         axis = entryAxis(b, b.pr); burn = true;
-        const r = b.ring; r.t += dt; r.bar = r.t / r.T;
-        if (tap) { inp.tap = false; ringHit(s, 'en', grade(r.bar, r.z)); b.ph = 'glide'; b.ring = null; burn = false; }
-        else if (r.bar >= 1 || b.fuel <= 0) { ringHit(s, 'en', 'late'); s.ev.push({ t: 'auto', kind: 'en' }); b.ph = 'glide'; b.ring = null; burn = false; }
+        if (cutRing(s, 'en', 'glide', tap, inp, dt)) burn = false;
         break;
       }
       case 'glide': {                             // ızgara kanatçıklarla süzülme; iniş halkası başlar
@@ -298,18 +305,17 @@ const Logic = (() => {
         if (b.p.y < Math.max(C.LB_Y0, h * 2.6)) { b.ph = 'lb'; b.ring = { kind: 'lb', y0: b.p.y, bar: 0, z: null }; s.ev.push({ t: 'ring', kind: 'lb' }); }
         break;
       }
-      case 'lb': {                                // iniş halkası: ateşleme anı; halka dolarsa yere çarpar
+      case 'lb': {                                // iniş halkası: ateşleme anı; halka bittikten sonra basan geç kalır
         b.prT = (b.prT || 0) - dt;
         if (b.prT <= 0) { b.prT = .25; b.pr = predict(b, 40); }
         axis = glideAxis(b, b.pr);
         const r = b.ring, h = idealIgn(b);
-        r.bar = clamp(1 - b.p.y / r.y0, 0, 1);
-        const f = k => clamp(1 - k * h / r.y0, 0, 1);   // irtifa oranı -> halkadaki yer
-        r.z = { a: f(2.1), pa: f(1.35), pb: f(.95), b: f(.8) };
+        // halka, motorun iticiyi güvenle durdurabildiği son irtifada biter; sonrası geç kalmaktır
+        const f = k => clamp((r.y0 - k * h) / Math.max(1, r.y0 - C.LB_Z[3] * h), 0, 1);
+        r.bar = f(b.p.y / h); r.z = { a: f(C.LB_Z[0]), m: f(C.LB_Z[1]), pa: f(C.LB_Z[2]) };
         if (tap) {
           inp.tap = false;
-          const ratio = b.p.y / Math.max(1, h);
-          const q = ratio >= .95 && ratio <= 1.35 ? 'perfect' : ratio > 1.35 && ratio <= 2.1 ? 'good' : ratio > 2.1 ? 'early' : ratio >= .8 ? 'good' : 'late';
+          const q = b.p.y < C.LB_Z[3] * h - 6 ? 'late' : grade(r.bar, r.z);
           ringHit(s, 'lb', q); b.ph = 'burn'; b.ring = null; b.lbFull = true;
         }
         break;

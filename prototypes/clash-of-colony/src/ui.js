@@ -227,12 +227,12 @@ function finishFlight() {
 }
 function showResult() {
   const r = lastRep, m = MS, B = Eco.BOOSTERS[m.booster], Rk = Eco.ROCKETS[m.rocket], rows = [];
-  const kus = r.hits.filter(q => q === 'perfect').length, iyi = r.hits.filter(q => q === 'good').length;
+  const kus = r.hits.filter(q => q === 'perfect').length, guz = r.hits.filter(q => q === 'great').length, iyi = r.hits.filter(q => q === 'good').length;
   if (r.sale) rows.push([`${fmt(m.ore)} ${oreName()} satıldı`, `+${fmt(r.sale)}`, 'gn']);
   if (r.arrived && m.kol) rows.push(['Kolonist katıldı', `+${m.kol}`, 'gn']);
   if (r.arrived && m.mal) rows.push([m.dir === 'ally' ? 'Malzeme istasyonda' : 'Malzeme depoda', `+${m.mal}`, 'gn']);
   if (r.speed) rows.push(['Hız primi', `+${fmt(r.speed)}`]);
-  rows.push([`Ustalık: ${kus} kusursuz, ${iyi} iyi`, `+${fmt(r.skill)}`]);
+  rows.push([`Ustalık: ${kus} mükemmel, ${guz} güzel, ${iyi} iyi`, `+${fmt(r.skill)}`]);
   if (m.fee) rows.push(['Yakıt', `-${fmt(m.fee)}`, 'dim']); if (m.cost) rows.push(['Yük bedeli', `-${fmt(m.cost)}`, 'dim']);
   if (!r.arrived) rows.push([cargoText(m), r.saved ? 'paraşütle kurtuldu' : 'kayboldu', r.saved ? 'gn' : 'bd']);
   if (r.boom) rows.push([Rk.name, r.lostRocket ? 'stoktan düştü' : r.saved && !Rk.base ? 'paraşütle kurtuldu' : 'garajda yenisi var', r.lostRocket ? 'bd' : 'dim']);

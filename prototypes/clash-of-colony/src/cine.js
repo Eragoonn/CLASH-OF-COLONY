@@ -143,18 +143,18 @@ function startRaid(tg, kind) {
 function nextDrone() { RD.ph = 'ring'; const q = Eco.raidRing(RD.i, RD.tg.b.kalkan); RD.ring = { kind: 'raid', i: RD.i, t: 0, T: q.T, bar: 0, z: q.z }; drones[RD.i].st = 'dive'; drones[RD.i].t = 0; }
 function raidTap() {
   if (RD.ph !== 'ring' || !RD.ring) return;
-  const q = Logic.grade(RD.ring.bar, RD.ring.z), ok = q === 'perfect' || q === 'good'; raidHit(ok, q);
+  const q = Logic.grade(RD.ring.bar, RD.ring.z), ok = q !== 'early'; raidHit(ok, q);
 }
 function raidHit(ok, q) {
   const d = drones[RD.i]; RD.ring = null; RD.t = 0; d.beam.visible = false;
-  if (ok) { let n = Eco.raidLoot(G, RD.tg, RD.i); if (q === 'perfect') n = Math.round(n * 1.25); RD.loot += n; d.st = 'out'; d.t = 0; d.box.visible = true; RD.i++; RD.ph = 'got'; Snd.hit(q, RD.i); ringHitFx(q, 0, 0); pop(`Dron ${RD.i}: +${n} ${Eco.SIDES[RD.tg.side].ore}`, '#4ee07a'); }
+  if (ok) { let n = Eco.raidLoot(G, RD.tg, RD.i); n = Math.round(n * (q === 'perfect' ? 1.25 : q === 'great' ? 1.1 : 1)); RD.loot += n; d.st = 'out'; d.t = 0; d.box.visible = true; RD.i++; RD.ph = 'got'; Snd.hit(q, RD.i); ringHitFx(q, 0, 0); pop(`Dron ${RD.i}: +${n} ${Eco.SIDES[RD.tg.side].ore}`, '#4ee07a'); }
   else if (RD.armor) { RD.armor = false; G.fx.zirh = Math.max(0, G.fx.zirh - 1); save(); zap(RD.tg.side, d.g.position); Snd.play('zap'); shake = .4; ringHitFx(q || 'late', 0, 0); d.st = 'wait'; RD.ph = 'retry'; pop('Dron zırhı darbeyi tuttu. Aynı dron yeniden dalıyor', '#ffd23f'); }
   else { d.st = 'hit'; d.t = 0; RD.caught = true; RD.ph = 'fail'; zap(RD.tg.side, d.g.position); Snd.play('zap'); Snd.boom(.5); shake = .8; ringHitFx(q || 'late', 0, 0); burst(tmpV.copy(d.g.position), 40, 1.1, 3); pop(q === 'early' ? 'Erken daldı, kule vurdu!' : 'Geç kaldı, kule vurdu!', '#ff6b5e'); }
 }
 function updateRaid(dt) {
   RD.t += dt; const dx = CC.x + SLOT.depo[0], dz = CC.z + SLOT.depo[1], top = depotY(COLS[RD.tg.side]);
   if (RD.ph === 'intro' && RD.t > 2.6) nextDrone(); if (RD.ph === 'retry' && RD.t > 1.3) nextDrone();
-  if (RD.ph === 'ring') { const r = RD.ring; r.t += dt; r.bar = Math.min(1, r.t / r.T); if (r.bar >= 1) raidHit(false, 'late'); }
+  if (RD.ph === 'ring') { const r = RD.ring; r.t += dt; r.bar = Math.min(1, r.t / r.T); if (r.t >= r.T + Logic.C.GRACE) raidHit(false, 'late'); }
   if (RD.ph === 'got' && RD.t > 1.15) { if (RD.i >= RD.n) { RD.ph = 'end'; showRaidEnd(); } else { RD.ph = 'ask'; showRaidAsk(); } }
   if (RD.ph === 'fail' && RD.t > 1.7) { RD.ph = 'end'; showRaidEnd(); }
   drones.forEach((d, i) => {

@@ -1,4 +1,4 @@
-# CLASH OF COLONY demo v0.6
+# CLASH OF COLONY demo v0.7
 
 Eragon'un **Kademe Kaptanı v3** demosunun (`prototypes/kademe-kaptani-v3/`) üzerine kurulu, tek dosyalık oyun.
 `index.html` internetsiz açılır. Eski sürümler git geçmişinde duruyor.
@@ -20,6 +20,15 @@ Yanında: haftada 3 isteğe bağlı yağma, ittifakla kurulan yörünge istasyon
 - İtici iki yönde de sağlam inmeli. Satın alınan itici 5 sefer dayanır, sonra yenilenir ya da satılır.
 - Serçe roket ve Temel itici kalıcıdır. Coin bitse de Serçe uçar, oyuncu tıkanmaz.
 
+## v0.7: boşalan halka
+
+Halka dolu başlar ve saat 12'ye doğru siyaha boşalır. Sona ne kadar yakın dokunulursa sonuç o kadar iyidir:
+kötü, iyi, güzel, mükemmel. Kalkışta halka tamamen biterse roket patlar (0,08 sn tolerans, `C.GRACE`).
+Aynı halka geri dönüş, giriş, iniş ve yağma dalışında da kullanılır. İnişte ve dönüşte geç kalmak patlatmaz, puanı düşürür.
+
+- Dilim genişlikleri `logic.js` içinde `zones`, `planBB`, `planEN` ve `C.LB_Z`; yağmada `economy.js` içinde `raidRing`.
+- Coin: mükemmel 11, güzel 7, iyi 4 (seri çarpanı hariç). Orta oyuncu botu uçuş başına 187 coin kazanır (v0.6: 161).
+
 ## v0.6: şehir, yağma, ittifak, mağaza
 
 - **İnşaat vardiyayla ilerler**, gerçek saatle değil: roket varınca 1, itici sağlam inince 1 vardiya biter.
@@ -34,8 +43,8 @@ Yanında: haftada 3 isteğe bağlı yağma, ittifakla kurulan yörünge istasyon
   modellerinden açılışta çekilir (`thumb.js`). Yavaş telefonda çözünürlük kendiliğinden düşer (`pace`).
 - v0.5 kayıtları kayıpsız taşınır.
 
-Denge botu (orta oyuncu): köy 5., kasaba 10., şehir 18., metropol 38. seferde. Bütün inşaatları elmasla bitiren bot metropole
-36. seferde vardı: elmas beklemeyi kısaltır, oyunu atlatmaz.
+Denge botu (orta oyuncu, v0.7 halkasıyla): metropol 44. seferde. Bütün inşaatları elmasla bitiren bot metropole
+35. seferde vardı: elmas beklemeyi kısaltır, oyunu atlatmaz.
 
 ## Derleme ve test
 
@@ -56,7 +65,7 @@ node tests/sim-balance.js      # denge gözlemi: varış oranları, ilerleme hı
 | `src/social.js`, `shop.js` | Yağma ve ittifak ekranları, mağaza |
 
 Kayıt tarayıcıda `coc-koloni-v6` anahtarındadır. three.js r128 (MIT), Russo One ve Baloo 2 (OFL) dosyaya gömülüdür.
-Ekran görüntüleri: `production/qa/evidence/clash-of-colony-v0.6-*.png`.
+Ekran görüntüleri: `production/qa/evidence/clash-of-colony-v0.6-*.png` ve `clash-of-colony-v0.7-halka-*.png`.
 
 ## Onay bekleyen varsayımlar
 

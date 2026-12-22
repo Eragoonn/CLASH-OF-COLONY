@@ -37,7 +37,7 @@ const Snd = (() => {
   };
   return {
     wake, play(k) { if (SET[k]) SET[k](); },
-    hit(q, combo) { if (q === 'perfect' || q === 'good') { const b = (q === 'perfect' ? 660 : 494) * Math.pow(1.0595, Math.min(6, combo) * 2); note(b, 0, .16, 'triangle', .26); note(b * 1.5, .06, .24, 'triangle', .18); } else note(180, 0, .22, 'square', .08, 110); hiss(0, .28, 1, 900); },
+    hit(q, combo) { if (q === 'perfect' || q === 'great' || q === 'good') { const b = (q === 'perfect' ? 660 : q === 'great' ? 554 : 494) * Math.pow(1.0595, Math.min(6, combo) * 2); note(b, 0, .16, 'triangle', .26); note(b * 1.5, .06, .24, 'triangle', .18); } else note(180, 0, .22, 'square', .08, 110); hiss(0, .28, 1, 900); },
     boom(k) { hiss(0, 1.4 * k, 2.4 * k, 700, 'lowpass'); note(90, 0, .9 * k, 'sine', .6, 28); },
     engine(v) { if (eng && ac) { eng.g.gain.setTargetAtTime(on ? v * .9 : 0, ac.currentTime, .08); eng.f.frequency.setTargetAtTime(180 + v * 520, ac.currentTime, .1); } },
     set on(v) { on = v; if (!v && eng) eng.g.gain.value = 0; if (v) wake(); }, get on() { return on; }

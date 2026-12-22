@@ -23,7 +23,7 @@ ACT.rSel = k => { Snd.play('ui'); RT.i = +k; drawRaid(); };
 ACT.rSpy = () => { if (Eco.spy(G, RT.list[RT.i].id)) { Snd.play('buy'); save(); drawRaid(); } else { Snd.play('no'); pop('Coin yetmiyor', '#ff8a3d'); } };
 ACT.rZirh = () => { if (Eco.useItem(G, 'zirh')) { Snd.play('gem'); save(); drawRaid(); } };
 ACT.rSilent = () => { Eco.raidSilent(G); save(); closeSheet(true); Snd.play('ui'); drawHub(); checkGoals(); };
-ACT.rGo = k => { const t = RT.list[RT.i]; RT.kind = k; if (k === 'week') Eco.raidBegin(G); save(); closeSheet(true); $('hub').hidden = $('tags').hidden = true; $('raidUI').hidden = false; startRaid(t, k); layout(); drawLoot(); pop(`${t.name} göründü. Yeşilde dokun!`, '#ffd23f'); };
+ACT.rGo = k => { const t = RT.list[RT.i]; RT.kind = k; if (k === 'week') Eco.raidBegin(G); save(); closeSheet(true); $('hub').hidden = $('tags').hidden = true; $('raidUI').hidden = false; startRaid(t, k); layout(); drawLoot(); pop(`${t.name} göründü. Halka bitmeden, en sonda dokun!`, '#ffd23f'); };
 ACT.raidMore = () => { closeSheet(true); nextDrone(); };
 ACT.raidHome = () => { closeSheet(true); RD.ph = 'end'; showRaidEnd(); };
 function drawLoot() { setH($('loot'), `<small>${RD.tg ? RD.tg.name : ''}</small><b class="num">${fmt(RD.loot)}</b><span>${drones.map((d, i) => `<i class="${d.st === 'out' ? 'ok' : d.st === 'hit' ? 'no' : i === RD.i && RD.ph === 'ring' ? 'now' : ''}"></i>`).join('')}</span>${RD.armor ? `<em>${ico('kalkan')} zırh takılı</em>` : ''}`); }

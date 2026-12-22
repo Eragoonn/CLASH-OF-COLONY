@@ -8,7 +8,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Clash of Colony</title>
-<meta name="claude:search" content="Clash of Colony, dikey telefon formatında 3B roket ve koloni oyunu demosu. Ay ya da Mars seçilir; Liman'dan kolonist ve malzeme getirilir, binalar kurulup yükseltilir, maden Dünya'ya satılır. Kalkışta halka yeşildeyken dokunulur, ayrılan itici piste geri indirilir. Rakip kolonilere dron yağması, kalkan, ittifakla kurulan yörünge istasyonu, Ay-Mars haftası ve deneme ödemeli bir mağaza vardır.">
+<meta name="claude:search" content="Clash of Colony, dikey telefon formatında 3B roket ve koloni oyunu demosu. Ay ya da Mars seçilir; Liman'dan kolonist ve malzeme getirilir, binalar kurulup yükseltilir, maden Dünya'ya satılır. Kalkışta boşalan halkanın sonuna en yakın anda dokunulur, ayrılan itici piste geri indirilir. Rakip kolonilere dron yağması, kalkan, ittifakla kurulan yörünge istasyonu, Ay-Mars haftası ve deneme ödemeli bir mağaza vardır.">
 <style>
 ${r('style.css')}
 </style>

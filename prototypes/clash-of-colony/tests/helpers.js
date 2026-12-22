@@ -12,9 +12,11 @@ function fly(rnd, sd, m = {}, { ascentOnly = false, never = false } = {}) {
     const r = L.activeRing(s); let tap = false;
     if (r && !never) {
       const k = r.kind + (r.i ?? '');
-      if (k !== key) { key = k; err = gauss(rnd) * sd; T = r.kind === 'asc' ? L.C.DUR[r.i] : r.kind === 'bb' ? L.C.BB_MAX : r.kind === 'en' ? L.C.EN_MAX : 0; }
-      const mid = (r.z.pa + r.z.pb) / 2;
-      tap = r.bar >= mid + (T ? err / T : err * Math.max(1, -s.bst.v.y) / s.bst.ring.y0);
+      if (k !== key) { key = k; err = gauss(rnd) * sd; T = r.kind === 'asc' ? L.C.DUR[r.i] : r.kind === 'lb' ? 0 : s.bst.ring.T; }
+      // Mükemmelin ortasını hedefler; kalkışta halka bitince roket patladığı için kendi hata payı kadar erken basar.
+      const mid = (r.z.pa + 1) / 2, safe = r.kind === 'asc' ? Math.min(mid, 1 - (2.4 * sd - L.C.GRACE) / T) : mid;
+      // Kalkışta süreye bakar: halka bittikten sonraki kısa tolerans da kullanılabilsin.
+      tap = (r.kind === 'asc' ? s.asc.bt / T : r.bar) >= safe + (T ? err / T : err * Math.max(1, -s.bst.v.y) / s.bst.ring.y0);
     }
     if (ascentOnly && s.bst.on) s.bst.done = true;
     L.step(s, 1 / 60, { tap }); t += 1 / 60;
