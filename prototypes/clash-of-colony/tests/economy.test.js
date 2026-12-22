@@ -73,7 +73,7 @@ test('yağmalanan oyuncu bedava kalkan ve bir intikam hakkı alır', () => {
 });
 test('yakalanınca ganimetin yarısı düşer', () => { const g = raider(), t = Eco.raidList(g)[0]; Eco.raidBegin(g); assert.equal(Eco.raidEnd(g, t, 30, true).got, 15); assert.equal(g.ore, 55); assert.deepEqual(g.raid.hit, [0]); });
 test('deneme dalışı hiçbir şeyi değiştirmez', () => { const g = raider(), t = Eco.raidList(g)[0], b = structuredClone(g); Eco.raidEnd(g, t, 30, false, 'try'); assert.deepEqual(g, b); });
-test('halka dilimi her zaman halkanın içindedir', () => { for (let i = 0; i < 5; i++) for (let s = 0; s <= 5; s++) for (const r of [0, .5, .999]) { const q = Eco.raidRing(i, s, () => r).z; assert.ok(q.a >= .5 && q.a < q.pa + 1e-9 && q.pa < q.pb && q.pb <= q.b + 1e-9 && q.b <= .94, JSON.stringify([i, s, q])); } });
+test('yağma halkasında dilimler sıralıdır ve hep halkanın sonundadır', () => { for (let i = 0; i < 5; i++) for (let k = 0; k <= 5; k++) { const q = Eco.raidRing(i, k).z; assert.ok(q.a >= .5 && q.a < q.m && q.m < q.pa && q.pa < 1, JSON.stringify([i, k, q])); } });
 
 // ---------- ittifak ve hafta ----------
 test('ittifak seferi malzemeyi istasyona taşır ve üç kat puan yazar', () => {

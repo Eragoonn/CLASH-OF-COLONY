@@ -1,4 +1,4 @@
-# CLASH OF COLONY demo v0.6
+# CLASH OF COLONY demo v0.7
 
 Eragon'un **Kademe Kaptanı v3** demosunun (`prototypes/kademe-kaptani-v3/`) üzerine kurulu, tek dosyalık oyun.
 `index.html` internetsiz açılır. Eski sürümler git geçmişinde duruyor.
@@ -20,6 +20,34 @@ Yanında: haftada 3 isteğe bağlı yağma, ittifakla kurulan yörünge istasyon
 - İtici iki yönde de sağlam inmeli. Satın alınan itici 5 sefer dayanır, sonra yenilenir ya da satılır.
 - Serçe roket ve Temel itici kalıcıdır. Coin bitse de Serçe uçar, oyuncu tıkanmaz.
 
+## v0.7: boşalan halka
+
+Halka dolu başlar ve saat 12'ye doğru siyaha boşalır. İyi, harika ve mükemmel dilimleri halkanın en sonundaki dar payı
+(`C.WIN`, halkanın %8,5'i) bölüşür. Halkanın geri kalanında dokunmak kötüdür. Aynı halka geri dönüş, giriş, iniş ve
+yağma dalışında da kullanılır. **Halka kaçırılırsa patlar:** yedi kademede roket, itici halkalarında itici patlar, yağmada
+dron vurulur (0,08 sn tolerans, `C.GRACE`).
+
+| Kademe | Ek hız | Coin | Sonraki kademede yalpalama | İtici yakıtı |
+|---|---|---|---|---|
+| Kötü | 0 | 0 | tam: itişin %40'ına kadarı kaybolur | 17,4 |
+| İyi | 0,45 km/s | 6 | yarıya yakın | 18,6 |
+| Harika | 0,8 km/s | 11 | az | 19,3 |
+| Mükemmel | 1,2 km/s | 18 | yok | 20 |
+
+İticinin üç halkası (geri dönüş, giriş, iniş) iniş yerini belirler. Her halka hedefi kaydırır (`C.MISS`), sapma toplanır.
+Bütün halkalara aynı kademede basılan bir uçuş:
+
+| Hep | İniş yeri (pist yarıçapı 28 m) | İniş coini | Uçuşun toplam coini |
+|---|---|---|---|
+| Kötü | pistin dışı, 56 m | 4 | 4 |
+| İyi | pistin kenarı, 24 m | 25 | 120 |
+| Harika | pistin içi, 14-15 m | 45-48 | 225-228 |
+| Mükemmel | tam merkez, 3 m | 73 | 329 |
+
+- Sayılar `logic.js` başındaki `WIN`, `SPLIT`, `KICK`, `COIN`, `SWAY`, `FUEL`, `MISS`, `LAND_COIN` tablolarında; seri çarpanı ayrıca eklenir.
+- Hep aynı kademede basan rokette son hız: kötü 3,6, iyi 12,8, harika 17,0, mükemmel 20,7 km/s. Varış 8 km/s ister.
+- Yağma halkası `economy.js` içinde `raidRing`.
+
 ## v0.6: şehir, yağma, ittifak, mağaza
 
 - **İnşaat vardiyayla ilerler**, gerçek saatle değil: roket varınca 1, itici sağlam inince 1 vardiya biter.
@@ -34,8 +62,8 @@ Yanında: haftada 3 isteğe bağlı yağma, ittifakla kurulan yörünge istasyon
   modellerinden açılışta çekilir (`thumb.js`). Yavaş telefonda çözünürlük kendiliğinden düşer (`pace`).
 - v0.5 kayıtları kayıpsız taşınır.
 
-Denge botu (orta oyuncu): köy 5., kasaba 10., şehir 18., metropol 38. seferde. Bütün inşaatları elmasla bitiren bot metropole
-36. seferde vardı: elmas beklemeyi kısaltır, oyunu atlatmaz.
+Denge botu (orta oyuncu, v0.7 halkasıyla): metropol 52. seferde. Bütün inşaatları elmasla bitiren bot metropole
+48. seferde vardı: elmas beklemeyi kısaltır, oyunu atlatmaz.
 
 ## Derleme ve test
 
@@ -56,7 +84,7 @@ node tests/sim-balance.js      # denge gözlemi: varış oranları, ilerleme hı
 | `src/social.js`, `shop.js` | Yağma ve ittifak ekranları, mağaza |
 
 Kayıt tarayıcıda `coc-koloni-v6` anahtarındadır. three.js r128 (MIT), Russo One ve Baloo 2 (OFL) dosyaya gömülüdür.
-Ekran görüntüleri: `production/qa/evidence/clash-of-colony-v0.6-*.png`.
+Ekran görüntüleri: `production/qa/evidence/clash-of-colony-v0.6-*.png` ve `clash-of-colony-v0.7-halka-*.png`.
 
 ## Onay bekleyen varsayımlar
 
