@@ -22,12 +22,20 @@ Yanında: haftada 3 isteğe bağlı yağma, ittifakla kurulan yörünge istasyon
 
 ## v0.7: boşalan halka
 
-Halka dolu başlar ve saat 12'ye doğru siyaha boşalır. Sona ne kadar yakın dokunulursa sonuç o kadar iyidir:
-kötü, iyi, güzel, mükemmel. Kalkışta halka tamamen biterse roket patlar (0,08 sn tolerans, `C.GRACE`).
-Aynı halka geri dönüş, giriş, iniş ve yağma dalışında da kullanılır. İnişte ve dönüşte geç kalmak patlatmaz, puanı düşürür.
+Halka dolu başlar ve saat 12'ye doğru siyaha boşalır. İyi, harika ve mükemmel dilimleri halkanın en sonundaki dar payı
+(`C.WIN`, halkanın %8,5'i) bölüşür. Halkanın geri kalanında dokunmak kötüdür. Kalkışta halka biterse roket patlar
+(0,08 sn tolerans, `C.GRACE`). Aynı halka geri dönüş, giriş, iniş ve yağma dalışında da kullanılır.
 
-- Dilim genişlikleri `logic.js` içinde `zones`, `planBB`, `planEN` ve `C.LB_Z`; yağmada `economy.js` içinde `raidRing`.
-- Coin: mükemmel 11, güzel 7, iyi 4 (seri çarpanı hariç). Orta oyuncu botu uçuş başına 187 coin kazanır (v0.6: 161).
+| Kademe | Ek hız | Coin | Sonraki kademede yalpalama | İtici yakıtı |
+|---|---|---|---|---|
+| Kötü | 0 | 0 | tam: itişin %40'ına kadarı kaybolur | 17,4 |
+| İyi | 0,45 km/s | 6 | yarıya yakın | 18,6 |
+| Harika | 0,8 km/s | 11 | az | 19,3 |
+| Mükemmel | 1,2 km/s | 18 | yok | 20 |
+
+- Sayılar `logic.js` başındaki `WIN`, `SPLIT`, `KICK`, `COIN`, `SWAY`, `FUEL` tablolarında; seri çarpanı ayrıca eklenir.
+- Hep aynı kademede basan rokette son hız: kötü 3,6, iyi 12,8, harika 17,0, mükemmel 20,7 km/s. Varış 8 km/s ister.
+- Yağma halkası `economy.js` içinde `raidRing`.
 
 ## v0.6: şehir, yağma, ittifak, mağaza
 
@@ -43,8 +51,8 @@ Aynı halka geri dönüş, giriş, iniş ve yağma dalışında da kullanılır.
   modellerinden açılışta çekilir (`thumb.js`). Yavaş telefonda çözünürlük kendiliğinden düşer (`pace`).
 - v0.5 kayıtları kayıpsız taşınır.
 
-Denge botu (orta oyuncu, v0.7 halkasıyla): metropol 44. seferde. Bütün inşaatları elmasla bitiren bot metropole
-35. seferde vardı: elmas beklemeyi kısaltır, oyunu atlatmaz.
+Denge botu (orta oyuncu, v0.7 halkasıyla): metropol 52. seferde. Bütün inşaatları elmasla bitiren bot metropole
+48. seferde vardı: elmas beklemeyi kısaltır, oyunu atlatmaz.
 
 ## Derleme ve test
 

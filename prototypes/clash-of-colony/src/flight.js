@@ -75,25 +75,28 @@ function readTilt() {
   return camRel({ x: x / m * .5, z: z / m * .5 });
 }
 // ---------- olaylar ----------
-const GTXT = { perfect: ['MÜKEMMEL', '#c6ff4a'], great: ['GÜZEL', '#8fdc3c'], good: ['İYİ', '#ffd23f'], late: ['GEÇ', '#ff8a3d'], early: ['KÖTÜ', '#ff8a7a'] };
+const GTXT = { perfect: ['MÜKEMMEL', '#c6ff4a'], great: ['HARİKA', '#5fe07a'], good: ['İYİ', '#ffd23f'], late: ['KÖTÜ', '#ff8a7a'], early: ['KÖTÜ', '#ff8a7a'] };
 const RCAP = { bb: 'Sonda kes', en: 'Sonda kes', lb: 'Sonda ateşle' };
 const LTXT = { kusursuz: 'Pistin ortasına kusursuz iniş', yumusak: 'Yumuşak iniş', sert: 'Sert ama sağlam iniş', disari: 'Sağlam indi ama pistin dışına', kirildi: 'Çok hızlı çarptı, kırıldı', devrildi: 'Eğik ya da kayarak indi, devrildi', yandi: 'Atmosferde çok hızlıydı, ısınıp yandı' };
 function pop(t, c = '#f4f1ff') { const d = document.createElement('div'); d.className = 'pop'; d.textContent = t; d.style.color = c; const box = $('pops'); while (box.children.length > 1) box.firstChild.remove(); box.appendChild(d); setTimeout(() => d.remove(), 2300); }
 function reanim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 const ringEl = $('ring');
-function ringHitFx(q, coin, combo) {
+let boostT = 0;                               // iyi ayırmadan sonra alevin büyüdüğü süre
+const BOOST = { perfect: 1.1, great: .6, good: .25 };
+function ringHitFx(q, coin, combo, dv) {
   const [t, c] = GTXT[q];
-  const g = $('grade'); g.textContent = t; g.style.color = c; reanim(g, 'on');
+  const g = $('grade'); g.textContent = t; g.style.color = c;
+  if (dv !== undefined) { const d = document.createElement('small'); d.textContent = dv > 0 ? `+${dv.toFixed(1).replace('.', ',')} km/s` : 'yalpalıyor'; g.appendChild(d); boostT = BOOST[q] || 0; } reanim(g, 'on');
   const cp = $('cpop'); if (coin) { cp.innerHTML = `+${fmt(coin)} <span class="coin s"></span>`; reanim(cp, 'on'); }
   const cb = $('combo'); cb.hidden = combo < 2; cb.textContent = `Seri x${combo}`;
-  const ok = q !== 'late' && q !== 'early'; ringEl.classList.toggle('flash', ok); ringEl.classList.toggle('miss', !ok);
+  ringEl.style.setProperty('--gc', c); const ok = q !== 'late' && q !== 'early'; ringEl.classList.toggle('flash', ok); ringEl.classList.toggle('miss', !ok);
   ringT = .55;
 }
 function rocketY() { return S ? S.asc.A * VIS : 0; }
 function handle() {
   for (const e of S.ev) {
     if (e.t === 'go') { $('mid').hidden = true; shake = 1; Snd.play('go'); }
-    if (e.t === 'hit') { ringHitFx(e.q, e.coin, e.combo); Snd.hit(e.q, e.combo); shake = Math.max(shake, e.ring === 'asc' ? .5 : .2); }
+    if (e.t === 'hit') { ringHitFx(e.q, e.coin, e.combo, e.dv); Snd.hit(e.q, e.combo); shake = Math.max(shake, e.ring === 'asc' ? ({ perfect: .75, great: .5, good: .35 }[e.q] || .9) : .2); }
     if (e.t === 'sep') {
       RST[e.i].visible = false; dropStage(e.i, rocketY()); Snd.play('sep');
       if (e.i === 0) { $('pip').hidden = false; reanim($('pip'), 'blink'); sepMsg = 1.5; }
@@ -128,7 +131,7 @@ function updateWorld(dt, t) {
   rFlame.visible = rTrail.visible = !!burning;
   if (burning) {
     rFlame.position.y = RY[Math.min(a.i, C.N - 1)];
-    const k = (a.i ? .85 : 1.25) * (1 + .06 * G.up.motor); rFlame.scale.set(k, R(.85, 1.2) * k * (1 + Math.min(1.2, a.V * .06)), k);
+    boostT = Math.max(0, boostT - dt); const k = (a.i ? .85 : 1.25) * (1 + .06 * G.up.motor) * (1 + .35 * Math.min(1, boostT)); rFlame.scale.set(k, R(.85, 1.2) * k * (1 + Math.min(1.2, a.V * .06)) * (1 + Math.min(1, boostT)), k);
     if (ry < 3000 && Math.random() < .7) puff(tmpV.set(R(-1, 1), ry + RY[a.i] - 4, R(-1, 1)), tmpV2.set(R(-6, 6), -30, R(-6, 6)), a.i ? 2 : 3.5, WORLDS[world].dust);
     const tl = 12 + Math.min(190, a.V * 16); rTrail.scale.set(k, tl, k); rTrail.position.y = rFlame.position.y - 5 - tl / 2;
     if (ry < 60 && Math.random() < .9) { const q = R(0, 6.283); puff(tmpV.set(Math.cos(q) * 8, 2, Math.sin(q) * 8), tmpV2.set(Math.cos(q) * 34, 3, Math.sin(q) * 34), 4.5, WORLDS[world].dust); }
@@ -159,7 +162,7 @@ function updateWorld(dt, t) {
     if (!b.done && predT <= 0) { predT = .15; const pr = Logic.predict(b, 70); lastPr = pr; ringM.position.x = ringDot.position.x = pr.x; ringM.position.z = ringDot.position.z = pr.z; }
     const err = lastPr ? Math.hypot(lastPr.x - C.PAD.x, lastPr.z - C.PAD.z) : 999;
     const br = b.ring && b.ring.kind === 'bb' ? Logic.grade(b.ring.bar, b.ring.z) : null;
-    ringM.material.color.setHex(br === 'perfect' ? 0x4ee07a : br === 'great' ? 0x8fdc3c : br === 'good' ? 0xffd23f : br ? 0xff8a3d : err < C.PAD.r ? 0x4ee07a : 0xff8a3d);
+    ringM.material.color.setHex(br === 'perfect' ? 0x4ee07a : br === 'great' ? 0x5fe07a : br === 'good' ? 0xffd23f : br ? 0xff8a3d : err < C.PAD.r ? 0x4ee07a : 0xff8a3d);
     ringM.visible = ringDot.visible = !b.done && b.p.y > 25;
   } else { ringM.visible = ringDot.visible = false; }
   updateFx(dt, ry - prevRy); updateDrops(dt, ry); prevRy = ry;
@@ -187,7 +190,8 @@ function updateWorld(dt, t) {
   if (shake > 0) { shake = Math.max(0, shake - dt * 1.1); const q = shake * shake * 1.6; camR.position.x += R(-q, q); camR.position.y += R(-q, q); }
   camR.lookAt(0, mid + 5 + camLift * 3, 0);
   if (nose) nose.userData.lamp.visible = t % 1.1 < .55;
-  rocket.rotation.z = burning ? Math.sin(t * 1.3) * .012 * Math.min(1, a.A / 40) : rocket.rotation.z * .95;
+  const sway = a && mode === 'flight' ? a.sway : 0;     // kötü ayırma roketi yalpalatır
+  rocket.rotation.z = burning || sway > .02 ? Math.sin(t * 1.3) * .012 * Math.min(1, a.A / 40) + Math.sin(t * 7) * .075 * sway : rocket.rotation.z * .95;
   if (b && b.on) {
     dragT += dt;
     if (dragT > 4 && !b.done) { const want = Math.atan2(b.p.x - C.PAD.x, b.p.z - C.PAD.z); let d = want - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * Math.min(1, dt * .6); }

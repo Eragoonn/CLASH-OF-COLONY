@@ -19,7 +19,16 @@ test('kalkışta son an mükemmeldir, tolerans geçince roket patlar', () => {
   const run = at => { const s = L.create(rng(2)); L.step(s, .02, { tap: true }); for (let t = 0; t < at; t += 1 / 120) L.step(s, 1 / 120, {}); L.step(s, 1 / 120, { tap: true }); return s.asc; };
   assert.equal(run(L.C.DUR[0] - .03).hits[0], 'perfect'); assert.equal(run(L.C.DUR[0] * .3).hits[0], 'early'); assert.equal(run(L.C.DUR[0] + .2).mode, 'boom');
 });
-test('iniş yardımında iyi ve güzel dokunuş da iticiyi piste indirir', () => {
+test('her üst kademe daha çok hız ve coin verir, daha az yalpalatır', () => {
+  const fly7 = at => { const s = L.create(rng(3)); L.step(s, .02, { tap: true }); while (!['done', 'boom'].includes(s.asc.mode)) { const r = L.activeRing(s); L.step(s, 1 / 120, { tap: !!r && r.kind === 'asc' && r.bar >= at(r.z) }); } return s; };
+  const runs = [() => .6, z => (z.a + z.m) / 2, z => (z.m + z.pa) / 2, z => (z.pa + 1) / 2].map(fly7);
+  assert.deepEqual(runs.map(s => s.asc.hits[0]), ['early', 'good', 'great', 'perfect']);
+  for (let i = 1; i < 4; i++) { assert.ok(runs[i].asc.V > runs[i - 1].asc.V + 1, `hız ${i}`); assert.ok(runs[i].coins > runs[i - 1].coins, `coin ${i}`); }
+  assert.ok(runs[0].asc.V < L.C.ORBIT && runs[1].asc.V >= L.C.ORBIT);
+  const { SWAY, FUEL } = L.C; assert.ok(SWAY.early > SWAY.good && SWAY.good > SWAY.great && SWAY.great > SWAY.perfect); assert.ok(FUEL.early < FUEL.good && FUEL.good < FUEL.great && FUEL.great < FUEL.perfect);
+});
+test('renkli dilimler halkanın son onda birini geçmez, öncesi kötüdür', () => { const z = L.zones(); assert.ok(1 - z.a <= .1); assert.equal(L.grade(z.a - .001, z), 'early'); });
+test('iniş yardımında iyi ve harika dokunuş da iticiyi piste indirir', () => {
   for (const at of ['a', 'm']) { let ok = 0; for (let n = 0; n < 5; n++) {
     const s = L.create(rng(40 + n)); L.step(s, .02, { tap: true });
     for (let k = 0; k < 60 * 200 && s.phase !== 'over'; k++) { const r = L.activeRing(s); L.step(s, 1 / 60, { tap: !!r && r.bar >= r.z[at] + .005 }); }

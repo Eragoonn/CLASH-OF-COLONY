@@ -35,7 +35,7 @@ const Eco = (() => {
   const RENEW_K = .5, SELL_K = .2;
   const UPG = {
     motor: { name: 'Motor', d: 'Daha ağır yükle hedefe ulaş', per: 8, e: l => `+%${l * 8} itiş` },
-    pc: { name: 'Zamanlama bilgisayarı', d: 'Mükemmel, güzel ve iyi dilimler genişler', e: l => `+%${l * 10} dilim` },
+    pc: { name: 'Zamanlama bilgisayarı', d: 'İyi, harika ve mükemmel dilimler genişler', e: l => `+%${l * 10} dilim` },
     cargo: { name: 'Kargo bölmesi', d: 'Her roket daha çok taşır', e: l => `+%${l * 12} yer` },
     fuel: { name: 'İniş yakıtı', d: 'İtici inerken rahat eder', e: l => `+%${l * 12} yakıt` },
     heat: { name: 'Isı kalkanı', d: 'İtici girişte geç ısınır', e: l => `-%${l * 12} ısınma` }
@@ -265,10 +265,10 @@ const Eco = (() => {
   const raidLoot = (g, t, i) => Math.max(1, Math.round(t.open * T.RAID_SHARE[i] * droneCap(g)));
   const raidMax = (g, t) => { let n = 0; for (let i = 0; i < drones(g); i++) n += raidLoot(g, t, i); return n; };
   // i. dronun halkası: her dron daha hızlı, rakibin kalkan kulesi dilimi daraltır
-  // Halka boşalır, dilimler hep sondadır (bkz. logic.js grade): sona yaklaştıkça iyi, güzel, mükemmel
+  // Halka boşalır, dilimler hep sondadır (bkz. logic.js grade): sona yaklaştıkça iyi, harika, mükemmel
   function raidRing(i, sh = 0) {
-    const w = .3 - i * .03 - sh * .015;
-    return { T: 2.3 - i * .2, z: { a: 1 - w, m: 1 - w * .6, pa: 1 - w * .28 } };
+    const w = .11 - i * .005 - sh * .005;
+    return { T: 2.5 - i * .15, z: { a: 1 - w, m: 1 - w * .6, pa: 1 - w * .27 } };
   }
   // ilk dalış Açık Sinyal'dir: bu hafta karşı taraf da sana akın yapabilir
   function raidBegin(g, now = Date.now()) { const d = new Date(now), first = g.raid.week !== weekKey(d) || !g.raid.hit.length; raidWeek(g, d); if (first) g.raid.att = T.HITS_AT.map(h => now + h * H); }

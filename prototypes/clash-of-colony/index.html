@@ -253,15 +253,15 @@ nav+.it{border-top:0}
 .spd{background:var(--panel);border-radius:14px;padding:6px 12px 7px;width:150px;max-width:100%}
 .spd b{font-size:24px;line-height:1}.spd .bar{height:9px;overflow:visible}.spd .bar i{background:var(--yel);transition:none}.spd .bar i.ok{background:var(--grn)}
 .spd .bar em{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#fff}.spd small{display:block;margin-top:4px;line-height:1.1}
-#ringW{position:absolute;right:7%;top:50%;width:116px;transform:translateY(-50%);pointer-events:none;text-align:center;z-index:4}
+#ringW{position:absolute;right:5%;top:50%;width:136px;transform:translateY(-50%);pointer-events:none;text-align:center;z-index:4}
 [data-mode=raid] #ringW{right:50%;top:73%;width:150px;transform:translate(50%,-50%)}
 #ringCap{font-size:15px;font-weight:800;line-height:1.1;margin-bottom:4px;min-height:17px;text-shadow:0 1px 4px #0a061e,0 0 2px #0a061e}
 #ring{width:100%;aspect-ratio:1;display:block;overflow:visible;transition:transform .12s}
 #ring circle{fill:none}#ring .spk circle{fill:var(--c)}#ring .trk{stroke:#07040f;stroke-width:18}#ring .rim{stroke:rgba(10,6,30,.95);stroke-width:22}
-#ring .z0,#ring .z1,#ring .z2,#ring .z3{stroke-width:18}#ring .z0{stroke:#6b5420}#ring .z1{stroke:#c9a227}#ring .z2{stroke:#7fc52e}#ring .z3{stroke:#c6ff4a}
-#ring.flash .trk{stroke:var(--yel)}#ring.flash{transform:scale(1.12)}#ring.miss .trk{stroke:#5a1a2a}
-#grade{font-family:"Russo One",system-ui;font-size:19px;margin-top:4px;min-height:24px;opacity:0;text-shadow:0 2px 0 #0a061e,0 0 3px #0a061e}
-#grade.on{animation:gr 1.1s ease-out forwards}
+#ring .z0,#ring .z1,#ring .z2,#ring .z3{stroke-width:18}#ring .z0{stroke:#6f7328}#ring .z1{stroke:#ffc02e}#ring .z2{stroke:#35c85a}#ring .z3{stroke:#eaff7a}
+#ring.flash .trk{stroke:var(--gc)}#ring.flash{transform:scale(1.12)}#ring.miss .trk{stroke:#5a1a2a}
+#grade{font-family:"Russo One",system-ui;font-size:19px;margin-top:4px;min-height:42px;line-height:1.15;opacity:0;text-shadow:0 2px 0 #0a061e,0 0 3px #0a061e}
+#grade small{display:block;font-size:14px}#grade.on{animation:gr 1.1s ease-out forwards}
 @keyframes gr{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 #cpop{position:absolute;left:0;right:0;bottom:-20px;font-family:"Russo One",system-ui;font-size:19px;opacity:0;display:flex;justify-content:center;align-items:center;gap:4px;text-shadow:0 2px 0 #0a061e}
 #cpop.on{animation:cp 1.2s ease-out forwards}
@@ -372,7 +372,7 @@ nav+.it{border-top:0}
   <ol>
     <li><b>Döngü:</b> Liman'dan kolonist ve malzeme getir, malzemeyle bina kur, kuyunun çıkardığı madeni Dünya'ya sat, coinle roketini güçlendir.</li>
     <li><b>Yük:</b> ne kadar çok yüklersen roket o kadar ağırlaşır. Kapasiteyi aşabilirsin ama varmak için daha iyi zamanlama gerekir.</li>
-    <li><b>Kalkış:</b> halka dolu başlar ve boşalır. Sona ne kadar yakın dokunursan o kadar iyi: <span class="sw" style="background:#c9a227"></span>iyi, <span class="sw" style="background:#7fc52e"></span>güzel, <span class="sw" style="background:#c6ff4a"></span>mükemmel. Erken dokunuş kötüdür. Halka tamamen boşalırsa roket patlar ve yük kaybolur.</li>
+    <li><b>Kalkış:</b> halka dolu başlar ve boşalır. En sondaki renkli dilimlerde dokun: <span class="sw" style="background:#ffc02e"></span>iyi, <span class="sw" style="background:#35c85a"></span>harika, <span class="sw" style="background:#eaff7a"></span>mükemmel. Mükemmel en çok hızı ve coini verir. Başka yerde dokunursan kötüdür: hız ve coin vermez, roket yalpalar. Halka tamamen boşalırsa roket patlar ve yük kaybolur.</li>
     <li><b>İtici:</b> ilk kademe ayrılınca küçük pencerede düşer. Geri dönüş ve giriş yanışında halkanın sonunda motoru kes, iniş yanışında sonunda ateşle.</li>
     <li><b>Kayıplar:</b> Serçe ve Temel itici hep senindir. Satın aldığın roket patlarsa, itici kötü inerse stoktan düşer. Satın alınan itici 5 sefer dayanır.</li>
     <li><b>Şehir:</b> Komuta Merkezi diğer binaların tavanıdır. İnşaat vardiyayla ilerler: roket varınca 1, itici sağlam inince 1 vardiya biter.</li>
@@ -397,10 +397,15 @@ const Logic = (() => {
     N: 7,                                   // kademe sayısı: 1 büyük itici + 6 modül
     DUR: [2.7, 2.5, 2.3, 2.1, 1.95, 1.8, 1.65],   // halkanın boşalma süresi (sn)
     GRACE: .08,                             // halka bitince patlamadan önceki küçük tolerans (sn): dokunma gecikmesi
-    ACC: [.4, .37, .38, .4, .42, .44, .48],   // her kademenin hız artışı (km/s²)
-    KICK: { perfect: 1.15, great: .85, good: .6, late: -.3, early: .15 },
-    COIN: { perfect: 11, great: 7, good: 4, late: 1, early: 0 },
-    PTS: { perfect: 250, great: 170, good: 100, late: 40, early: 20 },
+    ACC: [.72, .68, .7, .74, .78, .82, .88],   // her kademenin hız artışı (km/s²)
+    // İyi, harika ve mükemmel halkanın sonundaki bu dar payı bölüşür; halkanın geri kalanı kötüdür.
+    WIN: .085, SPLIT: [.4, .33, .27],
+    // Kademelerin bedeli: hız (km/s), coin, puan, itici yakıtı ve ayrılma sonrası yalpalama (0 düz, 1 en çok)
+    KICK: { perfect: 1.2, great: .8, good: .45, late: 0, early: 0 },
+    COIN: { perfect: 18, great: 11, good: 6, late: 0, early: 0 },
+    PTS: { perfect: 300, great: 170, good: 90, late: 10, early: 10 },
+    SWAY: { perfect: 0, great: .15, good: .45, late: 1, early: 1 },
+    SWAY_T: 1.3, SWAY_LOSS: .4,            // yalpalamanın sönme süresi (sn) ve itişten yediği pay
     COMBO_K: .12, COMBO_MAX: 6,             // seri: her ardışık iyi ayırma itişi ve coini artırır
     GAP: .55, COAST: 2.6, LOSS_GAP: .35, LOSS_COAST: .25, ALTK: 40, ORBIT: 8,
     G: 9.81, VT_AX: 90, VT_N: 38, THR: 26, CM: 13,
@@ -412,12 +417,12 @@ const Logic = (() => {
     SEP_Y: 2300, SEP_V: { x: 60, y: 45, z: 0 },
     SLOW: .35,                              // kalkış halkaları sürerken iticinin zamanı ağır akar
     TIP: 12, HS: 5, VS: [3, 5.5, 8],
-    FUEL: { perfect: 20, great: 19.5, good: 19, late: 17.5, early: 18 },
+    FUEL: { perfect: 20, great: 19.3, good: 18.6, late: 17.4, early: 17.4 },
     FUELPTS: 30,
     // iniş halkaları
     BB_MAX: 5.5,                            // geri dönüş yanışı halkası (sn)
     EN_MAX: 5, ENTRY_Y: 900, ENTRY_HEAT: .3, ENTRY_LOOK: 6,             // giriş yanışı halkası ve otomatik ateşleme irtifası
-    LB_Z: [1.52, 1.36, 1.22, 1.08],         // iniş halkası: iyi, güzel, mükemmel başlangıcı ve bitiş (ideal ateşleme irtifasının katı)
+    LB_Z: [1.22, 1.164, 1.118, 1.08],       // iniş halkası: iyi, harika, mükemmel başlangıcı ve bitiş (ideal ateşleme irtifasının katı)
     LB_Y0: 520,                             // iniş halkası bu irtifada (ya da yeterince erken) başlar
     LB_DEC: 12.5, HOLD_VS: 2.2,                             // erken ateşlenen iniş yanışında tutulan iniş hızı
     // hangar yükseltmeleri ve kargo bunları her seferden önce ayarlar (1 = yükseltmesiz)
@@ -435,11 +440,10 @@ const Logic = (() => {
 
   // ---------- halka ----------
   // Halka dolu başlar ve boşalır; bar 0..1 boşalan paydır, 1'de halka tamamen siyahtır.
-  // Sona yaklaştıkça iyileşir: [0,a) kötü, [a,m) iyi, [m,pa) güzel, [pa,1] mükemmel.
-  const mkZone = (pw, gw, iw) => ({ a: Math.max(.05, 1 - pw - gw - iw), m: Math.max(.08, 1 - pw - gw), pa: Math.max(.1, 1 - pw) });
-  function zones(i) {
-    const k = Math.min(1.8, C.ZW);
-    return mkZone((.085 - i * .006) * k, (.12 - i * .007) * k, (.15 - i * .009) * k);
+  // Sona yaklaştıkça iyileşir: [0,a) kötü, [a,m) iyi, [m,pa) harika, [pa,1] mükemmel. w: üç dilimin toplam payı.
+  const mkZone = w => ({ a: 1 - w, m: 1 - w * (1 - C.SPLIT[0]), pa: 1 - w * C.SPLIT[2] });
+  function zones() {
+    return mkZone(C.WIN * Math.min(1.8, C.ZW));       // her kademede aynı pay; zorluğu kısalan DUR verir
   }
   function grade(bar, z) { return bar >= z.pa ? 'perfect' : bar >= z.m ? 'great' : bar >= z.a ? 'good' : 'early'; }
   const GOODQ = q => q === 'perfect' || q === 'great' || q === 'good';
@@ -447,7 +451,7 @@ const Logic = (() => {
   function create(rnd = Math.random) {
     return {
       rnd, phase: 'ready', t: 0, score: 0, coins: 0, combo: 0, best: 0, reason: null, ev: [],
-      asc: { i: 0, mode: 'burn', bar: 0, bt: 0, z: zones(0), V: 0, A: 0, hits: [], gt: 0, result: null },
+      asc: { i: 0, mode: 'burn', bar: 0, bt: 0, z: zones(), V: 0, A: 0, sway: 0, hits: [], gt: 0, result: null },
       bst: {
         on: false, done: false, ph: 'off', p: V3(), v: V3(), b: V3(0, 1, 0), om: V3(), cmd: 0, cmdDir: V3(),
         heat: 0, maxHeat: 0, q: 0, fin: 0, fuel: 0, fuel0: 1, burn: false, legs: false, result: null, touch: null,
@@ -572,15 +576,16 @@ const Logic = (() => {
     const a = s.asc;
     if (a.mode === 'boom' || a.mode === 'done') return;
     if (a.mode === 'burn') {
-      a.bt += dt; a.bar = Math.min(1, a.bt / C.DUR[a.i]); a.V += C.ACC[a.i] * C.ACCM * dt;
+      a.bt += dt; a.bar = Math.min(1, a.bt / C.DUR[a.i]); a.sway *= Math.exp(-dt / C.SWAY_T);
+      a.V += C.ACC[a.i] * C.ACCM * (1 - C.SWAY_LOSS * a.sway) * dt;   // yalpalayan roket itişinin bir kısmını kaybeder
       if (inp.tap) {
         inp.tap = false;
         const q = grade(a.bar, a.z);
         s.combo = GOODQ(q) ? Math.min(C.COMBO_MAX, s.combo + 1) : 0;
         const mult = 1 + C.COMBO_K * Math.max(0, s.combo - 1);
-        a.V += C.KICK[q] * mult * (C.KICK[q] > 0 ? C.ACCM : 1); a.hits.push(q);
+        const dv = C.KICK[q] * mult * C.ACCM; a.V += dv; a.sway = Math.max(a.sway, C.SWAY[q]); a.hits.push(q);
         const coin = Math.round(C.COIN[q] * mult); s.coins += coin;
-        s.ev.push({ t: 'hit', q, i: a.i, coin, combo: s.combo, ring: 'asc' });
+        s.ev.push({ t: 'hit', q, i: a.i, coin, combo: s.combo, ring: 'asc', dv });
         if (a.i === 0) startBooster(s, q);
         s.ev.push({ t: 'sep', i: a.i });
         a.mode = a.i < C.N - 1 ? 'gap' : 'coast'; a.gt = 0;
@@ -588,9 +593,9 @@ const Logic = (() => {
       } else if (a.bt >= C.DUR[a.i] + C.GRACE) { a.bar = 1; a.mode = 'boom'; s.combo = 0; s.ev.push({ t: 'boom', i: a.i }); return; }
     } else if (a.mode === 'gap') {
       a.gt += dt; a.V = Math.max(0, a.V - C.LOSS_GAP * dt);
-      if (a.gt >= C.GAP) { a.i++; a.mode = 'burn'; a.bt = 0; a.bar = 0; a.z = zones(a.i); s.ev.push({ t: 'ign', i: a.i }); }
+      if (a.gt >= C.GAP) { a.i++; a.mode = 'burn'; a.bt = 0; a.bar = 0; a.z = zones(); s.ev.push({ t: 'ign', i: a.i }); }
     } else if (a.mode === 'coast') {
-      a.gt += dt; a.V = Math.max(0, a.V - C.LOSS_COAST * dt);
+      a.gt += dt; a.sway *= Math.exp(-dt / C.SWAY_T); a.V = Math.max(0, a.V - C.LOSS_COAST * dt);
       if (a.gt >= C.COAST) { a.mode = 'done'; a.result = a.V >= C.ORBIT ? 'orbit' : 'sub'; s.ev.push({ t: 'orbit', ok: a.result === 'orbit' }); }
     }
     a.A += a.V * dt * C.ALTK;
@@ -614,9 +619,8 @@ const Logic = (() => {
     // En iyi kesme anı tahminden; pencere genişliği sonraki güdümün düzeltebildiği payla (bot taramasıyla ölçüldü).
     // Erken kesmek piste varamamak demek, geç kesmeyi giriş yanışı büyük ölçüde toparlar.
     let bi = 0; errs.forEach((e, i) => { if (e < errs[bi]) bi = i; });
-    // Halka en iyi anın .3 sn sonrasında biter. İyi ve güzelde pilot motoru cut anına kadar kendisi tamamlar.
     const T = Math.max(1.2, bi * dt + .3);
-    return { T, cut: bi * dt - .035, z: mkZone(.335 / T, .4 / T, .5 / T) };
+    return { T, z: mkZone(.335 / T) };
   }
   function planEN(b) {
     const o = cp(b), dt = .1, hs = []; o.heat = b.heat;
@@ -624,10 +628,10 @@ const Logic = (() => {
       const pr = predict(o, 90, .2); hs.push(pr.heat);
       o.burn = true; rotStep(o, steerCmd(o, entryAxis(o)), dt); phys(o, dt, true); heatStep(o, dt);
     }
-    // mükemmel: ısının güvenle düştüğü andan halkanın sonuna kadar
+    // dilimler: ısının güvenle düştüğü andan halkanın sonuna kadar
     let i0 = hs.findIndex(h => h < .55); if (i0 < 0) i0 = hs.length - 1;
     const cut = i0 * dt + .15, T = Math.max(1.2, cut + .4);
-    return { T, cut, z: mkZone(.4 / T, .4 / T, .5 / T) };
+    return { T, z: mkZone(.4 / T) };
   }
   function idealIgn(b) {   // iniş yanışını başlatmak için ideal irtifa (sürtünme payıyla)
     const vs = Math.max(0, -b.v.y);
@@ -644,11 +648,9 @@ const Logic = (() => {
   // motor kesme halkası (geri dönüş ve giriş): motor kesildiyse true döner
   function cutRing(s, kind, next, tap, inp, dt) {
     const b = s.bst, r = b.ring;
-    if (!r) { b.hold -= dt; if (b.hold > 0 && b.fuel > 0) return false; b.ph = next; return true; }   // pilot tamamlıyor
     r.t += dt; r.bar = Math.min(1, r.t / r.T);
     if (tap) {
       inp.tap = false; const q = grade(r.bar, r.z); ringHit(s, kind, q); b.ring = null;
-      b.hold = GOODQ(q) ? r.cut - r.t : 0; if (b.hold > 0) return false;
     } else if (r.t >= r.T + C.GRACE || b.fuel <= 0) { ringHit(s, kind, 'late'); s.ev.push({ t: 'auto', kind }); b.ring = null; }
     else return false;
     b.ph = next; return true;
@@ -667,7 +669,7 @@ const Logic = (() => {
         const al = dot(b.b, axis), w = len(b.om);
         b.wait += dt;
         if (!ascBusy(s) && ((al > .97 && w < .12) || b.wait > 9)) {
-          b.ph = 'bb'; b.hold = 0; b.ring = { kind: 'bb', t: 0, bar: 0, ...planBB(b) }; s.ev.push({ t: 'ring', kind: 'bb' });
+          b.ph = 'bb'; b.ring = { kind: 'bb', t: 0, bar: 0, ...planBB(b) }; s.ev.push({ t: 'ring', kind: 'bb' });
         }
         break;
       }
@@ -680,7 +682,7 @@ const Logic = (() => {
         axis = retroAxis(b);
         b.prT = (b.prT || 0) - dt;
         if (b.prT <= 0 && b.v.y < 0) { b.prT = .2; b.pr = predict(b, C.ENTRY_LOOK); }
-        if (b.v.y < 0 && ((b.pr && b.pr.heat > C.ENTRY_HEAT) || b.p.y < C.ENTRY_Y)) { b.ph = 'en'; b.hold = 0; b.ring = { kind: 'en', t: 0, bar: 0, ...planEN(b) }; s.ev.push({ t: 'ring', kind: 'en' }); }
+        if (b.v.y < 0 && ((b.pr && b.pr.heat > C.ENTRY_HEAT) || b.p.y < C.ENTRY_Y)) { b.ph = 'en'; b.ring = { kind: 'en', t: 0, bar: 0, ...planEN(b) }; s.ev.push({ t: 'ring', kind: 'en' }); }
         break;
       }
       case 'en': {                                // giriş yanışı: ısınmayı önleyecek kadar yak, fazlası israf
@@ -823,7 +825,7 @@ const Eco = (() => {
   const RENEW_K = .5, SELL_K = .2;
   const UPG = {
     motor: { name: 'Motor', d: 'Daha ağır yükle hedefe ulaş', per: 8, e: l => `+%${l * 8} itiş` },
-    pc: { name: 'Zamanlama bilgisayarı', d: 'Mükemmel, güzel ve iyi dilimler genişler', e: l => `+%${l * 10} dilim` },
+    pc: { name: 'Zamanlama bilgisayarı', d: 'İyi, harika ve mükemmel dilimler genişler', e: l => `+%${l * 10} dilim` },
     cargo: { name: 'Kargo bölmesi', d: 'Her roket daha çok taşır', e: l => `+%${l * 12} yer` },
     fuel: { name: 'İniş yakıtı', d: 'İtici inerken rahat eder', e: l => `+%${l * 12} yakıt` },
     heat: { name: 'Isı kalkanı', d: 'İtici girişte geç ısınır', e: l => `-%${l * 12} ısınma` }
@@ -1053,10 +1055,10 @@ const Eco = (() => {
   const raidLoot = (g, t, i) => Math.max(1, Math.round(t.open * T.RAID_SHARE[i] * droneCap(g)));
   const raidMax = (g, t) => { let n = 0; for (let i = 0; i < drones(g); i++) n += raidLoot(g, t, i); return n; };
   // i. dronun halkası: her dron daha hızlı, rakibin kalkan kulesi dilimi daraltır
-  // Halka boşalır, dilimler hep sondadır (bkz. logic.js grade): sona yaklaştıkça iyi, güzel, mükemmel
+  // Halka boşalır, dilimler hep sondadır (bkz. logic.js grade): sona yaklaştıkça iyi, harika, mükemmel
   function raidRing(i, sh = 0) {
-    const w = .3 - i * .03 - sh * .015;
-    return { T: 2.3 - i * .2, z: { a: 1 - w, m: 1 - w * .6, pa: 1 - w * .28 } };
+    const w = .11 - i * .005 - sh * .005;
+    return { T: 2.5 - i * .15, z: { a: 1 - w, m: 1 - w * .6, pa: 1 - w * .27 } };
   }
   // ilk dalış Açık Sinyal'dir: bu hafta karşı taraf da sana akın yapabilir
   function raidBegin(g, now = Date.now()) { const d = new Date(now), first = g.raid.week !== weekKey(d) || !g.raid.hit.length; raidWeek(g, d); if (first) g.raid.att = T.HITS_AT.map(h => now + h * H); }
@@ -2073,25 +2075,28 @@ function readTilt() {
   return camRel({ x: x / m * .5, z: z / m * .5 });
 }
 // ---------- olaylar ----------
-const GTXT = { perfect: ['MÜKEMMEL', '#c6ff4a'], great: ['GÜZEL', '#8fdc3c'], good: ['İYİ', '#ffd23f'], late: ['GEÇ', '#ff8a3d'], early: ['KÖTÜ', '#ff8a7a'] };
+const GTXT = { perfect: ['MÜKEMMEL', '#c6ff4a'], great: ['HARİKA', '#5fe07a'], good: ['İYİ', '#ffd23f'], late: ['KÖTÜ', '#ff8a7a'], early: ['KÖTÜ', '#ff8a7a'] };
 const RCAP = { bb: 'Sonda kes', en: 'Sonda kes', lb: 'Sonda ateşle' };
 const LTXT = { kusursuz: 'Pistin ortasına kusursuz iniş', yumusak: 'Yumuşak iniş', sert: 'Sert ama sağlam iniş', disari: 'Sağlam indi ama pistin dışına', kirildi: 'Çok hızlı çarptı, kırıldı', devrildi: 'Eğik ya da kayarak indi, devrildi', yandi: 'Atmosferde çok hızlıydı, ısınıp yandı' };
 function pop(t, c = '#f4f1ff') { const d = document.createElement('div'); d.className = 'pop'; d.textContent = t; d.style.color = c; const box = $('pops'); while (box.children.length > 1) box.firstChild.remove(); box.appendChild(d); setTimeout(() => d.remove(), 2300); }
 function reanim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 const ringEl = $('ring');
-function ringHitFx(q, coin, combo) {
+let boostT = 0;                               // iyi ayırmadan sonra alevin büyüdüğü süre
+const BOOST = { perfect: 1.1, great: .6, good: .25 };
+function ringHitFx(q, coin, combo, dv) {
   const [t, c] = GTXT[q];
-  const g = $('grade'); g.textContent = t; g.style.color = c; reanim(g, 'on');
+  const g = $('grade'); g.textContent = t; g.style.color = c;
+  if (dv !== undefined) { const d = document.createElement('small'); d.textContent = dv > 0 ? `+${dv.toFixed(1).replace('.', ',')} km/s` : 'yalpalıyor'; g.appendChild(d); boostT = BOOST[q] || 0; } reanim(g, 'on');
   const cp = $('cpop'); if (coin) { cp.innerHTML = `+${fmt(coin)} <span class="coin s"></span>`; reanim(cp, 'on'); }
   const cb = $('combo'); cb.hidden = combo < 2; cb.textContent = `Seri x${combo}`;
-  const ok = q !== 'late' && q !== 'early'; ringEl.classList.toggle('flash', ok); ringEl.classList.toggle('miss', !ok);
+  ringEl.style.setProperty('--gc', c); const ok = q !== 'late' && q !== 'early'; ringEl.classList.toggle('flash', ok); ringEl.classList.toggle('miss', !ok);
   ringT = .55;
 }
 function rocketY() { return S ? S.asc.A * VIS : 0; }
 function handle() {
   for (const e of S.ev) {
     if (e.t === 'go') { $('mid').hidden = true; shake = 1; Snd.play('go'); }
-    if (e.t === 'hit') { ringHitFx(e.q, e.coin, e.combo); Snd.hit(e.q, e.combo); shake = Math.max(shake, e.ring === 'asc' ? .5 : .2); }
+    if (e.t === 'hit') { ringHitFx(e.q, e.coin, e.combo, e.dv); Snd.hit(e.q, e.combo); shake = Math.max(shake, e.ring === 'asc' ? ({ perfect: .75, great: .5, good: .35 }[e.q] || .9) : .2); }
     if (e.t === 'sep') {
       RST[e.i].visible = false; dropStage(e.i, rocketY()); Snd.play('sep');
       if (e.i === 0) { $('pip').hidden = false; reanim($('pip'), 'blink'); sepMsg = 1.5; }
@@ -2126,7 +2131,7 @@ function updateWorld(dt, t) {
   rFlame.visible = rTrail.visible = !!burning;
   if (burning) {
     rFlame.position.y = RY[Math.min(a.i, C.N - 1)];
-    const k = (a.i ? .85 : 1.25) * (1 + .06 * G.up.motor); rFlame.scale.set(k, R(.85, 1.2) * k * (1 + Math.min(1.2, a.V * .06)), k);
+    boostT = Math.max(0, boostT - dt); const k = (a.i ? .85 : 1.25) * (1 + .06 * G.up.motor) * (1 + .35 * Math.min(1, boostT)); rFlame.scale.set(k, R(.85, 1.2) * k * (1 + Math.min(1.2, a.V * .06)) * (1 + Math.min(1, boostT)), k);
     if (ry < 3000 && Math.random() < .7) puff(tmpV.set(R(-1, 1), ry + RY[a.i] - 4, R(-1, 1)), tmpV2.set(R(-6, 6), -30, R(-6, 6)), a.i ? 2 : 3.5, WORLDS[world].dust);
     const tl = 12 + Math.min(190, a.V * 16); rTrail.scale.set(k, tl, k); rTrail.position.y = rFlame.position.y - 5 - tl / 2;
     if (ry < 60 && Math.random() < .9) { const q = R(0, 6.283); puff(tmpV.set(Math.cos(q) * 8, 2, Math.sin(q) * 8), tmpV2.set(Math.cos(q) * 34, 3, Math.sin(q) * 34), 4.5, WORLDS[world].dust); }
@@ -2157,7 +2162,7 @@ function updateWorld(dt, t) {
     if (!b.done && predT <= 0) { predT = .15; const pr = Logic.predict(b, 70); lastPr = pr; ringM.position.x = ringDot.position.x = pr.x; ringM.position.z = ringDot.position.z = pr.z; }
     const err = lastPr ? Math.hypot(lastPr.x - C.PAD.x, lastPr.z - C.PAD.z) : 999;
     const br = b.ring && b.ring.kind === 'bb' ? Logic.grade(b.ring.bar, b.ring.z) : null;
-    ringM.material.color.setHex(br === 'perfect' ? 0x4ee07a : br === 'great' ? 0x8fdc3c : br === 'good' ? 0xffd23f : br ? 0xff8a3d : err < C.PAD.r ? 0x4ee07a : 0xff8a3d);
+    ringM.material.color.setHex(br === 'perfect' ? 0x4ee07a : br === 'great' ? 0x5fe07a : br === 'good' ? 0xffd23f : br ? 0xff8a3d : err < C.PAD.r ? 0x4ee07a : 0xff8a3d);
     ringM.visible = ringDot.visible = !b.done && b.p.y > 25;
   } else { ringM.visible = ringDot.visible = false; }
   updateFx(dt, ry - prevRy); updateDrops(dt, ry); prevRy = ry;
@@ -2185,7 +2190,8 @@ function updateWorld(dt, t) {
   if (shake > 0) { shake = Math.max(0, shake - dt * 1.1); const q = shake * shake * 1.6; camR.position.x += R(-q, q); camR.position.y += R(-q, q); }
   camR.lookAt(0, mid + 5 + camLift * 3, 0);
   if (nose) nose.userData.lamp.visible = t % 1.1 < .55;
-  rocket.rotation.z = burning ? Math.sin(t * 1.3) * .012 * Math.min(1, a.A / 40) : rocket.rotation.z * .95;
+  const sway = a && mode === 'flight' ? a.sway : 0;     // kötü ayırma roketi yalpalatır
+  rocket.rotation.z = burning || sway > .02 ? Math.sin(t * 1.3) * .012 * Math.min(1, a.A / 40) + Math.sin(t * 7) * .075 * sway : rocket.rotation.z * .95;
   if (b && b.on) {
     dragT += dt;
     if (dragT > 4 && !b.done) { const want = Math.atan2(b.p.x - C.PAD.x, b.p.z - C.PAD.z); let d = want - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * Math.min(1, dt * .6); }
@@ -2747,7 +2753,7 @@ function showResult() {
   if (r.arrived && m.kol) rows.push(['Kolonist katıldı', `+${m.kol}`, 'gn']);
   if (r.arrived && m.mal) rows.push([m.dir === 'ally' ? 'Malzeme istasyonda' : 'Malzeme depoda', `+${m.mal}`, 'gn']);
   if (r.speed) rows.push(['Hız primi', `+${fmt(r.speed)}`]);
-  rows.push([`Ustalık: ${kus} mükemmel, ${guz} güzel, ${iyi} iyi`, `+${fmt(r.skill)}`]);
+  rows.push([`Ustalık: ${kus} mükemmel, ${guz} harika, ${iyi} iyi`, `+${fmt(r.skill)}`]);
   if (m.fee) rows.push(['Yakıt', `-${fmt(m.fee)}`, 'dim']); if (m.cost) rows.push(['Yük bedeli', `-${fmt(m.cost)}`, 'dim']);
   if (!r.arrived) rows.push([cargoText(m), r.saved ? 'paraşütle kurtuldu' : 'kayboldu', r.saved ? 'gn' : 'bd']);
   if (r.boom) rows.push([Rk.name, r.lostRocket ? 'stoktan düştü' : r.saved && !Rk.base ? 'paraşütle kurtuldu' : 'garajda yenisi var', r.lostRocket ? 'bd' : 'dim']);
