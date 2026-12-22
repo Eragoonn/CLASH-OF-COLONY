@@ -1,0 +1,109 @@
+/* PROTOTYPE - NOT FOR PRODUCTION: Marsium ekleri ve yatay yerleşim. Temel görünüm ../clash-of-colony/src/style.css'ten gelir. */
+:root{--sl:0px;--sr:0px}
+body{display:block;position:fixed;inset:0}
+#game{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:0}
+#game[data-ori=yatay]{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+#game.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:0px;--sb:0px}
+#game.rot .sheet,#game.rot .sl input{touch-action:none}
+.tgl{display:inline-block;width:46px;height:27px;border-radius:14px;background:var(--grn);position:relative;flex:none;vertical-align:middle}.tgl::after{content:"";position:absolute;right:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff}.tgl.off{background:rgba(255,255,255,.22)}.tgl.off::after{right:auto;left:3px}
+.acts{position:sticky;bottom:0;background:var(--pan);margin-top:8px;padding-top:2px}.acts .go{margin-top:8px}
+.go.adb{background:var(--grn);box-shadow:0 5px 0 #1f9446;color:#07260f;font-size:19px}.buy.adb{background:var(--grn);box-shadow:0 3px 0 #1f9446;color:#07260f}.buy.adb:disabled{background:var(--pan2);box-shadow:none;color:var(--dim)}
+.dt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+/* giriş */
+#route h1{font-size:clamp(38px,14.5cqw,64px)}#route h1 span{font-size:.44em;margin-top:.12em}
+.ob{position:absolute;right:12px;top:calc(12px + var(--st));display:flex;align-items:center;gap:7px;height:44px;padding:0 14px 0 11px;border-radius:14px;background:rgba(15,23,60,.86);font-weight:800;font-size:15px}
+/* reklam şeridi */
+#bn{position:absolute;left:50%;top:calc(4px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:320px;height:46px;border-radius:8px;background:repeating-linear-gradient(120deg,#e9ecf6 0 26px,#dfe4f2 26px 52px);color:#39405e;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:15px;z-index:8}
+#bn i{font:800 11px/18px "Baloo 2",system-ui;background:#39405e;color:#fff;border-radius:4px;padding:0 6px}
+#game.bn[data-ori=dikey]{--st:calc(env(safe-area-inset-top,0px) + 50px)}
+#game.bn[data-ori=dikey] .sheet{max-height:min(84%,760px)}
+#adv,#cdn{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#adv{background:#f1f3fa;color:#2b3150;padding:24px}#adv small{font-size:16px}#adv b{font-size:110px;line-height:1.1}#adv p{max-width:19em;margin:0}
+#cdn{pointer-events:none;font:400 130px/1 "Russo One",system-ui;text-shadow:0 6px 0 #0a061e,0 0 18px #0a061e}
+/* sefer hazırlığı ve hangar */
+.load{background:linear-gradient(90deg,rgba(255,255,255,.16) var(--cp,55%),rgba(255,107,94,.3) var(--cp,55%))}.load em{left:var(--cp,55%)}
+.hh{display:flex;align-items:center;justify-content:space-between;margin-top:4px}.hh h3{margin:6px 0}.asw{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:15px}
+#chips .al{width:auto;margin:0;padding:0 11px 0 7px;background:var(--panel)}
+.it.kd{background:color-mix(in srgb,var(--acc) 15%,var(--pan));border:0;border-radius:16px;padding:10px 12px;margin:2px -4px}.it.kd+.it{border-top:0}
+.kd .pips i{width:11px}.hs{margin-top:4px}.s-hangar>.dim{margin:8px 2px 6px}
+#game[data-ori=dikey] .s-hangar.sheet{max-height:56%}
+.ov.o-hangar,.ov.o-prep{background:none}
+.s-prep .chs small{font-size:12px;letter-spacing:-.35px;white-space:nowrap}
+#game[data-ori=dikey].scout #pops{top:calc(30% + var(--st)/2);bottom:auto}
+/* elle iniş */
+#pip{transform:none;top:44%}
+#asst{position:absolute;right:10px;top:calc(122px + var(--st));display:flex;align-items:center;gap:9px;background:var(--panel);border-radius:18px;height:44px;padding:0 9px 0 13px;font-weight:800;font-size:14px;z-index:4}
+#joy{position:absolute;left:24px;bottom:calc(58px + var(--sb));width:134px;height:134px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(16,24,70,.4);touch-action:none;z-index:5}
+#joy i{position:absolute;width:58px;height:58px;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.4);pointer-events:none}
+#eng{position:absolute;right:22px;bottom:calc(56px + var(--sb));width:138px;height:138px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#ffb13d,#f0552a);box-shadow:0 0 0 7px rgba(255,177,61,.32),0 7px 0 #8d2a10;display:grid;place-content:center;text-align:center;touch-action:none;z-index:5}
+#eng b{font:400 22px/1.1 "Russo One",system-ui}#eng small{font-size:14px}#eng.on{transform:translateY(5px);filter:brightness(1.25)}#eng.now{animation:nw .45s infinite alternate}
+@keyframes nw{to{box-shadow:0 0 0 16px rgba(255,210,63,.55),0 7px 0 #8d2a10}}
+.el #pip,.el #ringW{display:none}
+
+/* ---------- yatay ---------- */
+[data-ori=yatay]{--pw:min(440px,54%);--cl:212px;--cr:206px}
+[data-ori=yatay] #coins{right:calc(10px + var(--sr));top:calc(8px + var(--st))}[data-ori=yatay] #coins>*{height:36px}
+[data-ori=yatay].sh #coins{right:calc(var(--pw) + 10px)}
+[data-ori=yatay].sh #hub,[data-ori=yatay].sh .tl{display:none}
+[data-ori=yatay] #badge{left:calc(10px + var(--sl));top:calc(8px + var(--st));height:36px;max-width:none;width:var(--cl)}
+[data-ori=yatay] #badge .lv{width:28px;height:28px;font-size:16px}
+[data-ori=yatay] #badge span{flex:1}
+[data-ori=yatay] #stock{left:calc(10px + var(--sl));right:auto;width:var(--cl);top:calc(50px + var(--st));grid-template-columns:1fr;padding:5px 6px}
+[data-ori=yatay] #stock div{padding:1px 4px}[data-ori=yatay] #stock div+div{border-left:0}
+[data-ori=yatay] #stock span{display:flex;align-items:baseline;gap:5px}[data-ori=yatay] #stock .ico{width:20px;height:20px}[data-ori=yatay] #stock b{font-size:17px}
+[data-ori=yatay] #goal{left:calc(10px + var(--sl));right:auto;width:var(--cl);top:calc(142px + var(--st));padding:5px 11px}
+[data-ori=yatay] #goal b{font-size:16px}
+[data-ori=yatay] #chips{left:calc(10px + var(--sl));right:auto;width:var(--cl);top:calc(218px + var(--st));gap:5px}
+[data-ori=yatay] #dock{left:auto;right:calc(10px + var(--sr));width:var(--cr);bottom:calc(10px + var(--sb));grid-template-columns:1fr;gap:9px}
+[data-ori=yatay] .fly{padding:9px 12px 8px;border-radius:17px}[data-ori=yatay] .fly .ico{width:30px;height:30px}
+[data-ori=yatay] .row{grid-column:auto;grid-template-columns:1fr 1fr;gap:7px}
+[data-ori=yatay] .sm{min-height:56px;padding:5px 2px 4px}[data-ori=yatay] .sm .ico{width:22px;height:22px}
+[data-ori=yatay] .tl{flex-direction:row;right:auto;left:calc(10px + var(--sl));top:calc(8px + var(--st))}
+[data-ori=yatay][data-mode=colony] .tl{top:auto;bottom:calc(10px + var(--sb))}
+[data-ori=yatay] #bn{left:calc(50% + (var(--cl) - var(--cr) + var(--sl) - var(--sr))/2);width:min(320px,calc(100% - var(--cl) - var(--cr) - 44px));height:40px}
+[data-ori=yatay].sh #bn{top:auto;bottom:calc(8px + var(--sb));left:calc((100% - var(--pw))/2)}
+[data-ori=yatay] #talk{left:50%;right:auto;width:min(560px,calc(100% - 24px));transform:translateX(-50%);bottom:calc(10px + var(--sb))}
+[data-ori=yatay] #talk.in{animation:none}
+[data-ori=yatay] #pops{top:62%}[data-ori=yatay][data-mode=colony] #pops{top:auto;bottom:calc(20px + var(--sb))}
+[data-ori=yatay].sh #pops{right:var(--pw)}
+[data-ori=yatay].sh.bn #pops{bottom:calc(58px + var(--sb))}
+[data-ori=yatay][data-mode=raid] #pops,[data-ori=yatay][data-mode=defend] #pops{top:auto;bottom:14px}
+[data-ori=yatay].sh #loot{right:var(--pw)}
+/* yatayda sayfa sağdan açılır */
+[data-ori=yatay] .ov{flex-direction:row;align-items:stretch;background:linear-gradient(90deg,transparent 35%,rgba(4,5,20,.5))}
+[data-ori=yatay] .ov.o-raid,[data-ori=yatay] .ov.o-ally,[data-ori=yatay] .ov.o-hangar,[data-ori=yatay] .ov.o-prep{background:none}
+[data-ori=yatay] .sheet{width:var(--pw);max-height:100%;height:100%;border-radius:24px 0 0 24px;padding:14px calc(16px + var(--sr)) calc(14px + var(--sb)) 16px;animation:sin .2s ease-out}
+[data-ori=yatay] .sheet:is(.s-prep,.s-hangar,.s-shop,.s-raid,.s-ally,.s-pay){animation:none}
+[data-ori=yatay] .big{font-size:36px}[data-ori=yatay] .go{font-size:20px;padding:11px 12px;margin-top:9px}
+[data-ori=yatay] .s-result .acts,[data-ori=yatay] .s-away .acts{display:grid;grid-template-columns:1fr 1fr;gap:9px}[data-ori=yatay] .acts .go{font-size:16px;line-height:1.15;padding:10px 8px}[data-ori=yatay] .acts .go:only-child{grid-column:span 2;font-size:20px}
+[data-ori=yatay] .pi{width:120px;height:120px}
+@keyframes sin{0%{transform:translateX(30px);opacity:0}}
+[data-ori=yatay] .s-prep{padding-top:10px}[data-ori=yatay] .s-prep header p,[data-ori=yatay] .s-prep>h3{display:none}[data-ori=yatay] .s-prep header{margin-bottom:4px}
+[data-ori=yatay] .s-prep .ch{min-height:44px;padding:4px 9px}[data-ori=yatay] .s-prep .hh{margin-top:0}[data-ori=yatay] .s-prep .asw{min-height:40px}
+[data-ori=yatay] .sls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 18px}[data-ori=yatay] .s-prep .risk{margin:4px 0 2px;font-size:14px;min-height:20px}[data-ori=yatay] .s-prep .sum{margin:2px 0;font-size:14.5px;gap:0 6px;grid-template-columns:auto auto auto auto;justify-content:space-between}[data-ori=yatay] .s-prep .sum p{grid-column:span 4}
+[data-ori=yatay] .s-prep .go{margin:5px 0 0;padding:7px 12px 8px}
+/* yatay giriş */
+[data-ori=yatay] #route{grid-template-rows:1fr;grid-template-columns:1fr 1fr}
+[data-ori=yatay] #route h1{top:auto;bottom:18px;transform:none;font-size:58px}
+[data-ori=yatay] .rt{padding:18px 24px 0;justify-content:flex-start!important}
+[data-ori=yatay] .rt.moon{padding-left:calc(24px + var(--sl));background:linear-gradient(#0c1230cc,#0c123000 60%)}
+[data-ori=yatay] .rt.mars{background:linear-gradient(#3a120edd,#25100f00 60%);align-items:flex-end;text-align:right;padding-right:calc(24px + var(--sr))}
+[data-ori=yatay] .rt b{font-size:42px}
+[data-ori=yatay] .ob{right:auto;left:50%;transform:translateX(-50%)}
+/* yatay uçuş */
+[data-ori=yatay] #topc{top:calc(8px + var(--st))}[data-ori=yatay] #score{font-size:46px}
+[data-ori=yatay] #hud{left:calc(10px + var(--sl));top:calc(58px + var(--st));width:190px;gap:3px}
+[data-ori=yatay] #pip{left:calc(10px + var(--sl));top:auto;bottom:calc(10px + var(--sb));width:150px}
+[data-ori=yatay][data-view=booster] #pip{width:104px;bottom:calc(10px + var(--sb))}
+[data-ori=yatay][data-view=booster] #hud .lab{font-size:13px}[data-ori=yatay][data-view=booster] #ptap{display:none}[data-ori=yatay] #pcap{font-size:12px;white-space:nowrap}
+[data-ori=yatay] #ringW{right:calc(6% + var(--sr));top:52%;width:146px}
+[data-ori=yatay][data-mode=raid] #ringW{right:calc(7% + var(--sr));top:50%;width:156px;transform:translateY(-50%)}
+[data-ori=yatay] #mid{bottom:18px}
+[data-ori=yatay] #bLook{right:calc(10px + var(--sr));bottom:calc(10px + var(--sb))}
+[data-ori=yatay] #asst{right:calc(10px + var(--sr));top:calc(54px + var(--st))}
+[data-ori=yatay] #joy{left:calc(30px + var(--sl));bottom:calc(20px + var(--sb))}[data-ori=yatay] #eng{right:calc(30px + var(--sr));bottom:calc(24px + var(--sb))}
+[data-ori=yatay].el #hud{left:calc(190px + var(--sl));top:auto;bottom:calc(14px + var(--sb));width:auto}
+[data-ori=yatay].el #pops{top:24%}
+[data-ori=yatay].el .mlab,[data-ori=yatay].el .mtr{display:none}
+[data-ori=yatay] #loot{top:calc(8px + var(--st))}[data-ori=yatay] #loot b{font-size:44px}
+@media(prefers-reduced-motion:reduce){#eng.now{animation:none;box-shadow:0 0 0 14px rgba(255,210,63,.55),0 7px 0 #8d2a10}}
