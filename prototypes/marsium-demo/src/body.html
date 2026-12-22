@@ -1,0 +1,67 @@
+<div id="game">
+  <div id="load">Yükleniyor…</div>
+  <canvas id="gl"></canvas>
+
+  <div id="flightUI" hidden>
+    <div id="topc"><div id="score" class="num stroke">0</div><div id="best" class="num stroke">En iyi <b id="bs">0</b></div></div>
+    <div id="hud"></div>
+    <div id="pip" hidden><div class="cap" id="pcap">İtici</div><div class="tap" id="ptap">Dokun, geç</div></div>
+    <div id="arrow" hidden></div>
+    <div id="mid"><div id="tapS"></div></div>
+    <button id="bLook" class="btn" type="button" hidden>Piste bak</button>
+    <button id="asst" type="button" hidden>İniş yardımı<span class="tgl"></span></button>
+    <div id="joy" hidden><i></i></div>
+    <div id="eng" hidden><b>MOTOR</b><small>basılı tut</small></div>
+  </div>
+  <div id="ringW" hidden>
+    <div id="ringCap"></div>
+    <svg id="ring" viewBox="-60 -60 120 120" aria-hidden="true">
+      <g transform="rotate(-90)">
+        <circle class="rim" r="44"/><circle class="trk" r="44"/>
+        <circle class="z0" r="44"/><circle class="z1" r="44"/><circle class="z2" r="44"/><circle class="z3" r="44"/>
+      </g>
+      <g class="spk"></g>
+    </svg>
+    <div id="grade"></div>
+    <div id="cpop"></div>
+    <div id="combo" hidden></div>
+  </div>
+
+  <div id="tags"></div>
+  <div id="hub" hidden>
+    <div id="badge"></div>
+    <div id="stock"></div>
+    <button id="goal" type="button"></button>
+    <div id="chips"></div>
+    <div id="dock"></div>
+  </div>
+  <div id="raidUI" hidden><div id="loot"></div></div>
+  <div id="coins"><button id="gems" type="button" aria-label="Elmas, mağazayı aç"><span class="gem"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 3h10l5 6.500L12 22 2 9.500z"/></svg></span><span id="gn" class="num">0</span><i>+</i></button><span class="cw"><span class="coin"></span><span id="cn" class="num">0</span></span></div>
+  <div class="tl"><button id="snd" class="ib" type="button" aria-label="Sesi aç ya da kapat"></button><button id="help" class="ib" type="button" aria-label="Nasıl oynanır">?</button><button class="ib ori" type="button" aria-label="Yatay oyna"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 2h7a2 2 0 012 2v5h7a2 2 0 012 2v7a2 2 0 01-2 2H9v-2h11v-7H4a2 2 0 01-2-2V4a2 2 0 012-2z" fill-rule="evenodd"/><path d="M16 2a6 6 0 015 5M21.500 3.500V7h-3.500M7 21a5 5 0 01-4-4.500M2 20v-3.500h3.500" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/></svg></button></div>
+  <button id="bn" type="button" hidden><i>REKLAM</i><span>Örnek reklam şeridi</span></button>
+  <div id="pops" aria-live="polite"></div>
+  <div id="route" hidden></div>
+  <div id="ov" class="ov" hidden><div class="sheet" id="sheet" role="dialog"></div></div>
+  <button id="talk" type="button" hidden></button>
+  <div id="cdn" hidden></div>
+  <div id="adv" hidden><small>Örnek ödüllü reklam</small><b id="advN" class="num">3</b><p>Gerçek oyunda burada kısa bir reklam oynar. Bitince ödül verilir.</p></div>
+</div>
+<template id="helpT">
+  <h2>Nasıl oynanır</h2>
+  <ol>
+    <li><b>Döngü:</b> Liman'dan kolonist ve malzeme getir, malzemeyle bina kur, kuyunun çıkardığı madeni Dünya'ya sat, coinle roketini güçlendir. Ulaşan her sefer masrafından fazlasını öder, çok yük çok kazandırır.</li>
+    <li><b>Yük:</b> ne kadar çok yüklersen roket o kadar ağırlaşır. Roketin kapasitesini aşabilirsin ama varmak için daha iyi zamanlama gerekir.</li>
+    <li><b>Kalkış:</b> halka dolu başlar ve boşalır. En sondaki renkli dilimlerde dokun: <span class="sw" style="background:#ffc02e"></span>iyi, <span class="sw" style="background:#35c85a"></span>harika, <span class="sw" style="background:#eaff7a"></span>mükemmel. Mükemmel en çok hızı ve coini verir. Başka yerde dokunursan kötüdür: hız ve coin vermez, roket yalpalar. Halka tamamen boşalırsa roket patlar ve yük kaybolur.</li>
+    <li><b>İtici:</b> ilk kademe ayrılınca küçük pencerede düşer. Geri dönüş ve giriş yanışında halkanın sonunda motoru kes, iniş yanışında sonunda ateşle. Hep mükemmel basarsan itici tam merkeze iner ve en çok coini verir. İyi kenara, kötü pistin dışına indirir. Halkayı kaçırırsan itici de patlar.</li>
+    <li><b>İniş yardımı:</b> açıkken son yanışı da halkayla yaparsın. Kapatırsan iticiyi sen indirirsin: sol parmağınla piste eğil, sağ parmağınla motoru basılı tutup yavaşla. Elle inişin coini 2 kattır.</li>
+    <li><b>Roketler:</b> yükseltmeler her rokette ayrıdır. Kademe roketi uzatır ve daha yükseğe çıkarır, bir roket en çok 7 kademeli olur. Motor yalnız ilk ayrılan iticiyi güçlendirir.</li>
+    <li><b>Kayıplar:</b> Serçe ve Temel itici hep senindir. Satın aldığın roket patlarsa, itici kötü inerse kaybolur. Yükseltmelerin o roket modelinde kalır. Satın alınan itici 5 sefer dayanır.</li>
+    <li><b>Şehir:</b> Komuta Merkezi diğer binaların tavanıdır. İnşaat vardiyayla ilerler: roket varınca 1, itici sağlam inince 1 vardiya biter.</li>
+    <li><b>Yağma:</b> haftada 3 dalış hakkın var, isteğe bağlı. Katılırsan sana da akın gelir. Kasadaki maden çalınamaz, kalkan bütün akınları durdurur.</li>
+    <li><b>İttifak:</b> üyeler inşaatına yardım eder, birlikte yörünge istasyonu kurarsınız. Her teslimat Ay-Mars haftasına puan yazar.</li>
+    <li><b>Sen yokken:</b> kuyu maden, kolonistler coin kazandırır. En çok 8 saat birikir.</li>
+    <li><b>Dikey ya da yatay:</b> telefonu çevir ya da ekran döndürme düğmesine bas. Uçuş 3 saniye bekler, sonra sürer.</li>
+    <li><b>Mağaza ve reklam:</b> bu bir demo. Gerçek para alınmaz, reklamlar örnektir.</li>
+  </ol>
+  <p class="keys">Klavye: Boşluk dokunmanın yerine geçer, C pencereleri değiştirir. Elle inişte oklar ya da WASD eğer, Boşluk motoru yakar.</p>
+</template>
